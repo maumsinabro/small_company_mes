@@ -307,6 +307,9 @@
         height: 47px;
       }
     }
+    .reset-link { width:100%; margin-top:12px; padding:9px; border:1px solid var(--input-border); border-radius:11px; background:transparent; color:var(--accent); font:inherit; font-size:.82rem; cursor:pointer; }
+    .reset-link:disabled { opacity:.55; cursor:wait; }
+    [hidden] { display:none !important; }
   </style>
 </head>
 
@@ -359,13 +362,20 @@
         로그인
       </button>
 
+      <button id="resetRequest" class="reset-link" type="button">비밀번호 재설정</button>
+    </form>
+    <form id="recoveryForm" hidden novalidate>
+      <div class="field"><label for="newPassword">새 비밀번호</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="8자 이상"></div>
+      <div class="field"><label for="confirmPassword">새 비밀번호 확인</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="새 비밀번호 다시 입력"></div>
+      <button id="savePassword" class="login-button" type="submit">비밀번호 저장</button>
+    </form>
+    <button id="returnLogin" class="reset-link" type="button" hidden>로그인 화면으로 돌아가기</button>
       <div
         id="loginMessage"
         class="message"
         role="status"
         aria-live="polite"
       ></div>
-    </form>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -387,6 +397,52 @@
     };
 
     let supabaseClient = null;
+    const initialUrl = new URL(window.location.href);
+    const initialHash = new URLSearchParams(initialUrl.hash.slice(1));
+    const recoveryHint = initialUrl.searchParams.get("recovery") === "1" || initialHash.get("type") === "recovery";
+    const callbackError = initialHash.has("error") || initialHash.has("error_code") || initialUrl.searchParams.has("error") || initialUrl.searchParams.has("error_code");
+    let recoveryMode = recoveryHint || callbackError;
+    let recoveryUserId = null;
+    const recoveryForm = document.getElementById("recoveryForm");
+    const resetRequest = document.getElementById("resetRequest");
+    const returnLogin = document.getElementById("returnLogin");
+    const savePassword = document.getElementById("savePassword");
+    const newPassword = document.getElementById("newPassword");
+    const confirmPassword = document.getElementById("confirmPassword");
+    const description = document.querySelector(".description");
+    const heading = document.querySelector("h1");
+    function cleanLoginUrl() {
+      const url = new URL(window.location.href);
+      url.hash = "";
+      url.search = "";
+      return url;
+    }
+    function showRecovery(session) {
+      recoveryMode = true;
+      recoveryUserId = session.user.id;
+      loginForm.hidden = true;
+      recoveryForm.hidden = false;
+      returnLogin.hidden = false;
+      heading.textContent = "비밀번호 재설정";
+      description.textContent = "새 비밀번호를 입력하고 저장해 주세요.";
+      const url = cleanLoginUrl();
+      url.searchParams.set("recovery", "1");
+      history.replaceState(null, "", url.href);
+      clearMessage();
+    }
+    function showInvalidRecovery() {
+      recoveryMode = true;
+      loginForm.hidden = true;
+      recoveryForm.hidden = true;
+      returnLogin.hidden = false;
+      heading.textContent = "비밀번호 재설정";
+      description.textContent = "복구 링크를 다시 요청해 주세요.";
+      showMessage("복구 링크가 만료되었거나 유효하지 않습니다. 로그인 화면에서 새 메일을 요청해 주세요.", "error");
+      const url = cleanLoginUrl();
+      url.searchParams.set("recovery", "1");
+      history.replaceState(null, "", url.href);
+    }
+
 
     const loginForm = document.getElementById("loginForm");
     const emailInput = document.getElementById("email");
@@ -416,6 +472,7 @@
 
     function setLoading(isLoading) {
       loginButton.disabled = isLoading;
+      resetRequest.disabled = isLoading;
       loginButton.textContent = isLoading ? "로그인 확인 중..." : "로그인";
     }
 
@@ -428,7 +485,8 @@
         auth: {
           persistSession: true,
           autoRefreshToken: true,
-          detectSessionInUrl: true
+          detectSessionInUrl: true,
+          flowType: "implicit"
         }
       });
     }
@@ -462,7 +520,7 @@
     }
 
     async function redirectExistingSession() {
-      if (!supabaseClient) return;
+      if (!supabaseClient || recoveryMode) return;
 
       const {
         data: { session },
@@ -474,7 +532,7 @@
         return;
       }
 
-      if (session && session.user) {
+      if (!recoveryMode && session && session.user) {
         try {
           await redirectByCompany(session.user.id);
         } catch (redirectError) {
@@ -499,6 +557,7 @@
 
     loginForm.addEventListener("submit", async function (event) {
       event.preventDefault();
+      if (recoveryMode || !supabaseClient || resetRequest.disabled) return;
       clearMessage();
 
       const email = emailInput.value.trim();
@@ -556,6 +615,64 @@
       }
     });
 
+    resetRequest.addEventListener("click", async function () {
+      if (!supabaseClient || recoveryMode || resetRequest.disabled) return;
+      clearMessage();
+      const email = emailInput.value.trim();
+      if (!email || !emailInput.validity.valid) {
+        showMessage("등록된 이메일을 먼저 입력해 주세요.", "error");
+        emailInput.focus();
+        return;
+      }
+      resetRequest.disabled = true;
+      loginButton.disabled = true;
+      try {
+        const url = cleanLoginUrl();
+        url.searchParams.set("recovery", "1");
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {redirectTo:url.href});
+        if (error) throw error;
+        showMessage("등록된 계정이라면 비밀번호 재설정 메일이 발송됩니다. 메일함과 스팸함을 확인해 주세요.", "success");
+      } catch (error) {
+        showMessage("재설정 메일 요청 실패: " + (error.message || "잠시 후 다시 시도해 주세요."), "error");
+      } finally {
+        resetRequest.disabled = false;
+        loginButton.disabled = false;
+      }
+    });
+    recoveryForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+      if (!recoveryUserId || !supabaseClient || savePassword.disabled) return;
+      clearMessage();
+      if (newPassword.value.length < 8) { showMessage("새 비밀번호는 8자 이상 입력해 주세요.", "error"); return; }
+      if (newPassword.value !== confirmPassword.value) { showMessage("새 비밀번호가 일치하지 않습니다.", "error"); return; }
+      savePassword.disabled = true;
+      returnLogin.disabled = true;
+      try {
+        const { data, error: sessionError } = await supabaseClient.auth.getUser();
+        if (sessionError || !data.user || data.user.id !== recoveryUserId) throw new Error("복구 인증이 만료되었습니다. 새 링크를 요청해 주세요.");
+        const { error } = await supabaseClient.auth.updateUser({password:newPassword.value});
+        if (error) throw error;
+        recoveryUserId = null;
+        recoveryForm.reset();
+        recoveryForm.hidden = true;
+        description.textContent = "비밀번호가 변경되었습니다.";
+        const {error: logoutError} = await supabaseClient.auth.signOut({scope:"local"});
+        if (logoutError) { showMessage("비밀번호는 변경되었으나 로그아웃에 실패했습니다. 아래 버튼으로 다시 시도해 주세요.", "error"); }
+        else { showMessage("비밀번호 변경 완료. 로그인 화면으로 돌아가 새 비밀번호로 로그인해 주세요.", "success"); }
+      } catch(error) { showMessage(error.message || "비밀번호 변경 실패", "error"); }
+      finally { savePassword.disabled = false; returnLogin.disabled = false; }
+    });
+    returnLogin.addEventListener("click", async function() {
+      if (returnLogin.disabled) return;
+      returnLogin.disabled = true;
+      try {
+        if (supabaseClient) {
+          const {error} = await supabaseClient.auth.signOut({scope:"local"});
+          if (error && error.name !== "AuthSessionMissingError") throw error;
+        }
+        window.location.replace(cleanLoginUrl().href);
+      } catch(error) { showMessage("로그아웃 실패: " + error.message, "error"); returnLogin.disabled = false; }
+    });
     async function initializeLoginPage() {
       if (!isSupabaseConfigured()) {
         return;
@@ -563,6 +680,15 @@
 
       try {
         supabaseClient = createSupabaseClient();
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+          if (event === "PASSWORD_RECOVERY" && session && session.user && !callbackError) showRecovery(session);
+        });
+        if (recoveryMode) {
+          const {data, error} = await supabaseClient.auth.getSession();
+          if (!recoveryUserId && !callbackError && !error && initialHash.get("type") === "recovery" && initialHash.get("access_token") && data.session && data.session.access_token === initialHash.get("access_token")) showRecovery(data.session);
+          if (!recoveryUserId) showInvalidRecovery();
+          return;
+        }
         await redirectExistingSession();
       } catch (error) {
         console.error("초기화 오류:", error);
@@ -570,7 +696,9 @@
       }
     }
 
-    initializeLoginPage();
+    loginButton.disabled = true;
+    resetRequest.disabled = true;
+    initializeLoginPage().finally(() => { loginButton.disabled = false; resetRequest.disabled = false; });
   </script>
 </body>
 </html>
