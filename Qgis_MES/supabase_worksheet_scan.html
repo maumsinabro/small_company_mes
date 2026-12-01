@@ -1,0 +1,3741 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>작업일보 (스캔) VER3</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    font-size: 14px;
+    background: #dde3ea;
+    padding: 24px 16px 40px;
+    color: #111;
+    min-height: 100vh;
+  }
+
+  /* ── 로딩 모달 ── */
+  #load-modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 99999;
+  }
+  .load-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 40px 48px;
+    text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+    min-width: 360px;
+  }
+  .load-box .load-icon { font-size: 48px; margin-bottom: 16px; }
+  .load-box h2 { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: #1a3a5c; }
+  .load-box p  { font-size: 13px; color: #666; margin-bottom: 24px; line-height: 1.6; }
+  .load-box .load-filename {
+    display: inline-block;
+    background: #eaf1fb; border: 1.5px solid #1a3a5c;
+    border-radius: 4px; padding: 4px 14px;
+    font-size: 13px; font-weight: 700; color: #1a3a5c;
+    margin-bottom: 24px;
+  }
+  #file-pick-btn {
+    display: inline-block;
+    padding: 11px 32px;
+    background: #1a3a5c; color: #fff;
+    border: none; border-radius: 5px;
+    font-size: 15px; font-weight: 700;
+    font-family: 'Noto Sans KR','Malgun Gothic',sans-serif;
+    cursor: pointer; letter-spacing: 1px;
+    transition: background 0.15s;
+  }
+  #file-pick-btn:hover { background: #25527d; }
+  #load-status { font-size: 13px; color: #888; margin-top: 14px; min-height: 18px; }
+  #load-status.err { color: #c0392b; }
+  #load-status.ok  { color: #27ae60; font-weight: 700; }
+
+  /* ── 상단 데이터 소스 표시 ── */
+  #data-source-bar {
+    display: none;
+    background: #eaf1fb;
+    border: 1.5px solid #1a3a5c;
+    border-radius: 5px;
+    padding: 7px 16px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #1a3a5c;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  #data-source-bar span { flex: 1; }
+  #reload-btn {
+    font-size: 12px; font-family: 'Noto Sans KR','Malgun Gothic',sans-serif;
+    padding: 3px 10px; border: 1.5px solid #1a3a5c; border-radius: 3px;
+    background: #fff; color: #1a3a5c; cursor: pointer; font-weight: 600;
+    transition: background 0.15s;
+  }
+  #reload-btn:hover { background: #1a3a5c; color: #fff; }
+
+  /* Page */
+  .page {
+    background: #fff;
+    width: 100%;
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 30px 30px 36px;
+    border: 1px solid #aaa;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.13);
+  }
+
+  /* Title */
+  .title-row { margin-bottom: 20px; text-align: center; }
+  .main-title { font-size: 28px; font-weight: 700; letter-spacing: 12px; padding: 8px 0; }
+
+  /* Section title */
+  .section-title {
+    font-size: 15px; font-weight: 700; margin: 16px 0 4px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title input[type="date"] {
+    border: none; border-bottom: 1.5px solid #444;
+    font-family: inherit; font-size: 14px; background: transparent;
+    outline: none; padding: 1px 2px; width: 140px; cursor: pointer;
+  }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
+  th, td { border: 1.5px solid #444; padding: 5px 8px; vertical-align: middle; }
+  th {
+    background: #dce3ec; font-weight: 700; text-align: center;
+    font-size: 14px; white-space: nowrap;
+  }
+  td { font-size: 14px; }
+  td.label {
+    background: #dce3ec; font-weight: 700; text-align: center; white-space: nowrap;
+  }
+  td.no-cell {
+    text-align: center; font-weight: 700; background: #dce3ec; width: 38px;
+  }
+
+  /* Inputs */
+  input[type="text"], input[type="number"], input[type="date"], textarea {
+    border: none; border-bottom: 1px solid #aaa; width: 100%;
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    font-size: 14px; background: transparent; padding: 2px 3px;
+    outline: none; transition: border-color 0.15s;
+  }
+  input[type="text"]:focus, input[type="number"]:focus,
+  input[type="date"]:focus, textarea:focus {
+    border-bottom: 1.5px solid #1a3a5c; background: #f4f8ff;
+  }
+  input[type="date"] { min-width: 110px; cursor: pointer; }
+  textarea {
+    resize: vertical; min-height: 50px;
+    border: none; border-bottom: 1px solid #aaa;
+  }
+  textarea:focus { border-bottom: 1.5px solid #1a3a5c; background: #f4f8ff; }
+
+  /* Checkboxes */
+  .cb-group {
+    display: inline-flex; align-items: center; gap: 3px;
+    margin-right: 6px; white-space: nowrap; cursor: pointer;
+  }
+  .cb-group label { font-size: 14px; cursor: pointer; }
+  input[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 2px solid #334155;
+    border-radius: 3px;
+    background: #ffffff;
+    display: inline-grid;
+    place-content: center;
+    cursor: pointer;
+    vertical-align: middle;
+    opacity: 1;
+  }
+
+  input[type="checkbox"]::before {
+    content: "";
+    width: 8px;
+    height: 4px;
+    border-left: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    transform: rotate(-45deg) scale(0);
+    transform-origin: center;
+  }
+
+  input[type="checkbox"]:checked {
+    background: #123a5c;
+    border-color: #123a5c;
+  }
+
+  input[type="checkbox"]:checked::before {
+    transform: rotate(-45deg) scale(1);
+  }
+
+  input[type="checkbox"]:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+  }
+
+  input[type="checkbox"]:disabled:not(:checked) {
+    background: #f8fafc;
+    border-color: #64748b;
+  }
+
+  input[type="checkbox"]:disabled:checked {
+    background: #123a5c;
+    border-color: #123a5c;
+  }
+
+  .cb-group label {
+    color: #111827;
+    opacity: 1;
+  }
+  .cb-slash { font-size: 14px; margin: 0 3px; color: #666; }
+
+  .worker-cell { display: flex; align-items: center; gap: 6px; }
+  .worker-cell input { flex: 1; }
+  .worker-cell span { white-space: nowrap; font-size: 15px; color: #555; }
+
+  .preset { display: flex; align-items: center; gap: 4px; }
+  .preset span { white-space: nowrap; font-size: 15px; color: #444; font-weight: 600; }
+  .preset input { flex: 1; min-width: 0; }
+
+  .sensor-bad-row { display: flex; align-items: center; gap: 4px; }
+  .sensor-bad-row label { font-size: 15px; white-space: nowrap; }
+  .sensor-bad-row input[type="text"] { flex: 1; min-width: 0; }
+
+  /* 커스텀 드롭다운 */
+  .dd-wrap { position: relative; width: 100%; }
+  .dd-input {
+    width: 100%; border: none; border-bottom: 1px solid #aaa;
+    background: transparent; font-family: 'Noto Sans KR','Malgun Gothic',sans-serif;
+    font-size: 14px; padding: 2px 20px 2px 3px; outline: none;
+    cursor: pointer; caret-color: transparent; transition: border-color .15s;
+  }
+  .dd-input:focus { border-bottom: 1.5px solid #1a3a5c; background: #f4f8ff; }
+  .dd-input.disabled { background: #f5f5f5; color: #bbb; cursor: not-allowed; }
+  .dd-arrow {
+    position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; color: #888; pointer-events: none;
+  }
+  .dd-list {
+    display: none; position: absolute;
+    top: calc(100% + 2px); left: 0;
+    min-width: 100%; max-width: 320px;
+    background: #fff; border: 1.5px solid #1a3a5c;
+    border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    z-index: 9000; max-height: 200px; overflow-y: auto;
+  }
+  .dd-list.open { display: block; }
+  .dd-item {
+    padding: 7px 12px; font-size: 13px; cursor: pointer;
+    white-space: nowrap; border-bottom: 1px solid #eee;
+    font-family: 'Noto Sans KR','Malgun Gothic',sans-serif;
+  }
+  .dd-item:last-child { border-bottom: none; }
+  .dd-item:hover { background: #eaf1fb; color: #1a3a5c; font-weight: 600; }
+  .dd-item.selected { background: #d0e4fa; color: #1a3a5c; font-weight: 700; }
+
+  /* 표준 버튼 */
+  .th-with-btn {
+    display: inline-flex; align-items: center;
+    justify-content: center; gap: 8px; white-space: nowrap;
+  }
+  .std-btn {
+    display: inline-block; padding: 2px 8px;
+    font-size: 11px; font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    font-weight: 700; color: #1a3a5c; background: #eaf1fb;
+    border: 1.5px solid #1a3a5c; border-radius: 3px; cursor: pointer;
+    letter-spacing: 1px; transition: background 0.15s, color 0.15s; vertical-align: middle;
+  }
+  .std-btn:hover { background: #1a3a5c; color: #fff; }
+
+  /* Button row */
+  .btn-row {
+    display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;
+  }
+  .btn {
+    padding: 9px 26px; font-size: 15px;
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    border: 1.5px solid #333; background: #fff; cursor: pointer;
+    border-radius: 3px; font-weight: 600; transition: all 0.15s; letter-spacing: 1px;
+  }
+  .btn:hover { background: #e8edf5; }
+  .btn.reset { border-color: #888; color: #555; }
+  .btn.reset:hover { background: #f3f3f3; border-color: #555; }
+  .btn.pdf-btn  { border-color: #6b3fa0; color: #6b3fa0; }
+  .btn.pdf-btn:hover { background: #f3eeff; }
+  .btn.print-btn { border-color: #555; color: #333; }
+  .btn.save-btn {
+    background: #1a3a5c; color: #fff; border-color: #1a3a5c;
+    box-shadow: 0 2px 8px rgba(26,58,92,0.18);
+  }
+  .btn.save-btn:hover { background: #25527d; }
+  .btn.db-save-btn {
+    background: #217346; color: #fff; border-color: #217346;
+    box-shadow: 0 2px 8px rgba(33,115,70,0.18);
+  }
+  .btn.db-save-btn:hover { background: #2a9158; }
+  .btn.db-export-btn {
+    background: #c55a11; color: #fff; border-color: #c55a11;
+    box-shadow: 0 2px 8px rgba(197,90,17,0.18);
+  }
+  .btn.db-export-btn:hover { background: #e06c1a; }
+  .db-badge {
+    display: inline-block; background: rgba(255,255,255,0.25);
+    border-radius: 10px; font-size: 11px; font-weight: 700;
+    padding: 1px 7px; margin-left: 5px; vertical-align: middle;
+  }
+
+  /* Toast */
+  #toast {
+    display: none; position: fixed; bottom: 36px; left: 50%;
+    transform: translateX(-50%); background: #1a3a5c; color: #fff;
+    padding: 12px 28px; border-radius: 30px; font-size: 15px; font-weight: 600;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 9999; animation: fadeIn 0.2s;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* ── DB 조회 바 ── */
+  .nav-btn {
+    padding: 5px 14px;
+    background: #eaf1fb; border: 1.5px solid #1a3a5c;
+    border-radius: 3px; font-size: 15px; color: #1a3a5c;
+    cursor: pointer; font-weight: 700;
+    font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    transition: background 0.15s, color 0.15s;
+    line-height: 1;
+  }
+  .nav-btn:hover:not(:disabled) { background: #1a3a5c; color: #fff; }
+  .nav-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+
+  /* ── 조회 조건 드롭다운 (신규 2026-07-05) ── */
+  .qf-wrap { position: relative; min-width: 130px; }
+  .qf-input {
+    width: 100%; min-width: 130px;
+    border: 1.5px solid #aaa; border-radius: 3px;
+    background: #fff; font-family: 'Noto Sans KR','Malgun Gothic',sans-serif;
+    font-size: 13px; padding: 6px 22px 6px 8px; outline: none;
+    cursor: pointer; caret-color: transparent;
+  }
+  .qf-input:focus { border-color: #217346; }
+  .qf-input.disabled { background: #f5f5f5; color: #bbb; cursor: not-allowed; }
+  .qf-arrow {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; color: #888; pointer-events: none;
+  }
+  .qf-list {
+    display: none; position: absolute;
+    top: calc(100% + 2px); left: 0;
+    min-width: 100%; max-width: 260px;
+    background: #fff; border: 1.5px solid #217346;
+    border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+    z-index: 9500; max-height: 200px; overflow-y: auto;
+  }
+  .qf-list.open { display: block; }
+  .qf-item {
+    padding: 7px 10px; font-size: 13px; cursor: pointer;
+    white-space: nowrap; border-bottom: 1px solid #eee;
+  }
+  .qf-item:last-child { border-bottom: none; }
+  .qf-item:hover { background: #eaf5ef; color: #217346; font-weight: 600; }
+  .qf-item.qf-empty { color: #999; }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { box-shadow: none; border: none; padding: 10px; }
+    .btn-row { display: none; }
+    #data-source-bar { display: none !important; }
+    #query-bar { display: none !important; }
+  }
+
+  /* ── Supabase 입력·조회·수정·저장 상태 ── */
+  .mode-badge {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:78px; padding:6px 12px; border-radius:999px;
+    background:#e9eef7; color:#45556d; font-size:12px; font-weight:800;
+  }
+  .mode-badge.new { background:#e6f7ef; color:#047857; }
+  .mode-badge.edit { background:#fff3df; color:#a35405; }
+  .mode-badge.view { background:#eaf1fb; color:#1a3a5c; }
+  .btn:disabled, .std-btn:disabled { opacity:.45; cursor:not-allowed; }
+  #report-form.form-locked input,
+  #report-form.form-locked textarea { cursor:not-allowed; }
+  .numeric-warning {
+    display:none; max-width:940px; margin:0 auto 10px;
+    padding:9px 12px; border-radius:5px; font-size:12px; line-height:1.5;
+  }
+  .numeric-warning.show { display:block; }
+  .numeric-warning.info { background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; }
+  .numeric-warning.error { background:#fff1f2; color:#b91c1c; border:1px solid #fecdd3; }
+
+
+  /* ── 작업시간·불량·비가동 상세 팝업 ── */
+  .detail-trigger-btn {
+    display:inline-block; padding:2px 7px; margin-left:5px;
+    font-size:10px; line-height:1.3;
+    font-family:'Noto Sans KR','Malgun Gothic',sans-serif;
+    font-weight:700; color:#1a3a5c; background:#eaf1fb;
+    border:1.5px solid #1a3a5c; border-radius:3px;
+    cursor:pointer; white-space:nowrap; vertical-align:middle;
+  }
+  .detail-trigger-btn:hover { background:#1a3a5c; color:#fff; }
+  .detail-trigger-btn:disabled { opacity:.55; cursor:not-allowed; }
+
+  .detail-modal-overlay {
+    display:none; position:fixed; inset:0; z-index:20000;
+    background:rgba(15,23,42,.62);
+    align-items:center; justify-content:center;
+    padding:18px;
+  }
+  .detail-modal-overlay.open { display:flex; }
+  .detail-modal {
+    width:min(980px, 100%); max-height:92vh;
+    background:#fff; border-radius:10px;
+    box-shadow:0 18px 60px rgba(0,0,0,.32);
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .detail-modal.small { width:min(760px, 100%); }
+  .detail-modal-header {
+    display:flex; align-items:center; gap:12px;
+    padding:14px 18px; background:#1a3a5c; color:#fff;
+  }
+  .detail-modal-header h3 { flex:1; font-size:18px; margin:0; }
+  .detail-modal-header p { font-size:11px; opacity:.86; margin:2px 0 0; }
+  .detail-modal-close {
+    width:34px; height:34px; border:1px solid rgba(255,255,255,.55);
+    border-radius:50%; background:transparent; color:#fff;
+    font-size:21px; line-height:1; cursor:pointer;
+  }
+  .detail-modal-body { padding:16px 18px; overflow:auto; }
+  .detail-help {
+    margin-bottom:12px; padding:9px 11px;
+    background:#eff6ff; border:1px solid #bfdbfe;
+    border-radius:5px; color:#1e3a5f; font-size:12px; line-height:1.55;
+  }
+  .detail-table-wrap { width:100%; overflow-x:auto; }
+  .detail-table { min-width:680px; margin:0; }
+  .detail-table.compact { min-width:560px; }
+  .detail-table th, .detail-table td { padding:6px 7px; }
+  .detail-table input, .detail-table select {
+    width:100%; min-width:68px; height:32px;
+    border:1px solid #aab4c2; border-radius:4px;
+    background:#fff; padding:4px 6px;
+    font-family:'Noto Sans KR','Malgun Gothic',sans-serif;
+    font-size:13px; outline:none;
+  }
+  .detail-table input:focus, .detail-table select:focus {
+    border-color:#1a3a5c; box-shadow:0 0 0 2px rgba(26,58,92,.10);
+  }
+  .detail-table input[readonly] { background:#f3f6fa; color:#334155; }
+  .detail-total-row td { background:#eef3f8; font-weight:800; }
+  .detail-total-text { color:#1a3a5c; font-size:14px; }
+  .detail-row-delete {
+    padding:5px 8px; border:1px solid #b91c1c; border-radius:3px;
+    background:#fff; color:#b91c1c; cursor:pointer; font-weight:700;
+  }
+  .detail-row-delete:hover { background:#fff1f2; }
+  .detail-add-btn {
+    margin-top:10px; padding:7px 13px;
+    border:1.5px solid #217346; border-radius:4px;
+    background:#fff; color:#217346; cursor:pointer;
+    font-family:inherit; font-weight:700;
+  }
+  .detail-add-btn:hover { background:#eaf5ef; }
+  .detail-modal-footer {
+    display:flex; justify-content:flex-end; gap:9px;
+    padding:12px 18px; border-top:1px solid #d7dee8; background:#f8fafc;
+  }
+  .detail-modal-btn {
+    min-width:92px; padding:9px 16px; border-radius:4px;
+    border:1.5px solid #64748b; background:#fff; color:#334155;
+    font-family:inherit; font-size:14px; font-weight:700; cursor:pointer;
+  }
+  .detail-modal-btn.apply { background:#1a3a5c; border-color:#1a3a5c; color:#fff; }
+  .detail-modal-btn:disabled, .detail-add-btn:disabled,
+  .detail-row-delete:disabled { opacity:.45; cursor:not-allowed; }
+  .detail-readonly-note {
+    display:none; margin-bottom:10px; padding:8px 10px;
+    border-radius:4px; background:#fff7ed; border:1px solid #fed7aa;
+    color:#9a3412; font-size:12px; font-weight:700;
+  }
+  .detail-readonly-note.show { display:block; }
+
+  /* 작업시간 메인 표시 */
+  .work-time-main-cell {
+    display:flex; align-items:center; justify-content:center;
+    gap:8px; min-height:30px;
+  }
+  .work-time-open-btn {
+    padding:5px 9px; border:1.5px solid #1a3a5c; border-radius:4px;
+    background:#1a3a5c; color:#fff; cursor:pointer;
+    font-family:inherit; font-size:12px; font-weight:800; white-space:nowrap;
+  }
+  .work-time-open-btn:hover { background:#25527d; }
+  .work-time-summary {
+    min-width:54px; color:#1a3a5c; font-weight:800; font-size:13px;
+    text-align:center; white-space:nowrap;
+  }
+
+  /* 작업시간 표: 시작·종료시간 직접 입력 */
+  .work-time-detail-modal {
+    width:min(650px, calc(100% - 28px));
+    max-height:86vh;
+  }
+  .work-time-table { min-width:560px; }
+  .time-direct-input {
+    width:100%; min-height:42px; padding:7px 8px;
+    border:1.5px solid #8fa0b5 !important; border-radius:5px;
+    background:#fff !important; color:#111827;
+    font-family:inherit; font-size:19px !important; font-weight:800;
+    letter-spacing:1px; text-align:center;
+  }
+  .time-direct-input:hover, .time-direct-input:focus {
+    border-color:#1a3a5c !important; background:#f4f8ff !important;
+    box-shadow:0 0 0 2px rgba(26,58,92,.10); outline:none;
+  }
+  .time-direct-input:disabled {
+    background:#f3f6fa !important; color:#64748b; cursor:not-allowed;
+  }
+  .work-time-auto-value {
+    display:flex; align-items:center; justify-content:center;
+    min-height:42px; color:#1a3a5c; font-size:16px; font-weight:800;
+    white-space:nowrap;
+  }
+  .work-time-separator { text-align:center; font-size:20px; font-weight:800; }
+  .work-time-example {
+    margin:9px 0 12px; padding:9px 11px;
+    border:1px solid #bfdbfe; border-radius:5px;
+    background:#eff6ff; color:#1e3a5f;
+    font-size:12px; line-height:1.55;
+  }
+
+  @media (max-width:700px) {
+    body { padding-left:6px; padding-right:6px; }
+    .detail-modal-overlay { padding:0; align-items:stretch; }
+    .detail-modal, .detail-modal.small {
+      width:100%; max-height:none; height:100%; border-radius:0;
+    }
+    .detail-modal-header { padding:12px 13px; }
+    .detail-modal-header h3 { font-size:16px; }
+    .detail-modal-body { padding:12px 10px; }
+    .detail-modal-footer { padding:10px; }
+    .detail-trigger-btn { margin-left:3px; padding:2px 5px; font-size:9px; }
+    .work-time-main-cell { gap:4px; }
+    .work-time-open-btn { padding:4px 6px; font-size:10px; }
+    .work-time-summary { min-width:42px; font-size:11px; }
+    .work-time-detail-modal {
+      width:calc(100% - 20px) !important;
+      height:auto !important;
+      max-height:90vh !important;
+      margin:auto;
+      border-radius:8px !important;
+    }
+    .work-time-detail-modal .detail-modal-body { overflow:auto; }
+  }
+
+  @media print {
+    .detail-trigger-btn, .detail-modal-overlay { display:none !important; }
+  }
+
+</style>
+<style id="scan-v3-style">body{overflow:hidden;padding:0}#scanStage{position:absolute;top:0;left:0;transform-origin:top left;width:1320px;display:grid;grid-template-columns:940px 360px;gap:12px;align-items:start;padding:4px}#scanLeft{width:940px}#query-bar{display:none!important}#report-form{width:940px;max-width:none;min-height:calc(940px * 297 / 210);padding:20px 24px 24px;margin:0}#report-form .title-row{position:relative}.scan-actions{position:absolute;right:0;top:0;display:flex;gap:5px}.scan-actions button,#scanPanel button{background:#1a3a5c;color:white;border:0;border-radius:4px;padding:8px;cursor:pointer;font-weight:700}.scan-actions button:disabled,#scanPanel button:disabled{opacity:.5}#scanPanel{background:white;border:1px solid #aaa;padding:12px;display:flex;flex-direction:column;gap:9px}#scanPanel img{width:100%;height:540px;object-fit:contain;background:#eef1f5;cursor:zoom-in}#scanPanel textarea{width:100%;height:140px;resize:none;font-size:13px}#scanPanel input[type=number]{width:100px}#btn-edit{display:none!important}#scanPanel .scan-note{font-size:12px;color:#7c3700}#scanPanel label{font-size:13px}#scanStatus{font-size:13px;font-weight:bold;min-height:30px;overflow-wrap:anywhere}.scan-uncertain{outline:2px solid #e69a24!important;background:#fff6df!important}.scan-block{color:#9d2929}#scanZoom{position:fixed;inset:0;z-index:100001;background:#111d;display:none;align-items:center;justify-content:center}#scanZoom img{max-width:96vw;max-height:96vh;object-fit:contain}#scanZoom button{position:absolute;right:12px;top:12px;padding:10px}@media print{@page{size:A4 portrait;margin:0}body{overflow:visible}#scanStage{position:static;display:block;transform:none!important;width:210mm;padding:0}#scanLeft{width:210mm}#report-form{width:940px;min-height:calc(940px * 297 / 210);zoom:0.84435;box-shadow:none;border:0;margin:0;padding:20px 24px 24px}#scanPanel,.scan-actions,#data-source-bar,#query-bar,.btn-row{display:none!important}}</style></head>
+<body>
+
+<!-- ══ Supabase 연결 모달 ══ -->
+<div id="load-modal">
+  <div class="load-box">
+    <div class="load-icon">🔐</div>
+    <h2>Supabase 연결 확인</h2>
+    <p>로그인 계정과 회사 권한을 확인하고<br>작업일보 기준정보를 불러오는 중입니다.</p>
+    <div class="load-filename">Total_Production_DB</div><br>
+    <div id="load-status">⏳ 연결 중...</div>
+  </div>
+</div>
+
+<!-- ══ Supabase 데이터 소스 및 모드 표시 ══ -->
+<div id="data-source-bar" style="display:none; max-width:940px; margin:0 auto 10px;">
+  <span id="source-label">🗄️ 데이터 소스: Supabase</span>
+  <span id="mode-badge" class="mode-badge new">신규입력</span>
+  <button id="reload-btn" type="button" onclick="reloadMasterData()">🔄 기준정보 새로고침</button>
+</div>
+<div id="numeric-warning" class="numeric-warning info"></div>
+
+<!-- ══ DB 조회 바 (2026-07-05 수정: 작업일/고객사/품명/품번 각각 선택 조회) ══ -->
+<div id="query-bar" style="display:flex; max-width:940px; margin:0 auto 10px; background:#fff; border:1.5px solid #217346; border-radius:5px; padding:12px 16px; flex-wrap:wrap; align-items:flex-end; gap:14px;">
+  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; width:100%;">
+    <span style="font-weight:700; color:#217346; font-size:14px; white-space:nowrap;">📋 DB 조회</span>
+
+    <div style="display:flex; flex-direction:column; gap:3px;">
+      <label style="font-size:11px; color:#888;">작업일</label>
+      <input type="date" id="query-date-input"
+        style="border:1.5px solid #aaa; border-radius:3px; padding:6px 8px;
+               font-family:'Noto Sans KR','Malgun Gothic',sans-serif; font-size:13px;
+               outline:none; cursor:pointer; background:#fff;">
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:3px;">
+      <label style="font-size:11px; color:#888;">고객사</label>
+      <div class="qf-wrap">
+        <input class="qf-input" id="q-customer" placeholder="전체" readonly onclick="toggleQf('qf-q-customer')">
+        <span class="qf-arrow">▾</span>
+        <div class="qf-list" id="qf-q-customer"></div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:3px;">
+      <label style="font-size:11px; color:#888;">품명</label>
+      <div class="qf-wrap">
+        <input class="qf-input" id="q-product" placeholder="전체" readonly onclick="toggleQf('qf-q-product')">
+        <span class="qf-arrow">▾</span>
+        <div class="qf-list" id="qf-q-product"></div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:3px;">
+      <label style="font-size:11px; color:#888;">품번</label>
+      <div class="qf-wrap">
+        <input class="qf-input" id="q-partno" placeholder="전체" readonly onclick="toggleQf('qf-q-partno')">
+        <span class="qf-arrow">▾</span>
+        <div class="qf-list" id="qf-q-partno"></div>
+      </div>
+    </div>
+
+    <button onclick="queryByDate()"
+      style="padding:8px 18px; background:#217346; color:#fff; border:none; border-radius:3px;
+             font-size:14px; font-weight:700; cursor:pointer; letter-spacing:1px;
+             font-family:'Noto Sans KR','Malgun Gothic',sans-serif;">🔍 조회</button>
+
+    <button onclick="resetQueryFilters()"
+      style="padding:8px 14px; background:#fff; color:#888; border:1.5px solid #ccc; border-radius:3px;
+             font-size:13px; font-weight:600; cursor:pointer;
+             font-family:'Noto Sans KR','Malgun Gothic',sans-serif;">↺ 조건 초기화</button>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:12px; width:100%;">
+    <div id="query-nav" style="display:none; align-items:center; gap:8px;">
+      <button type="button" id="prev-btn" class="nav-btn" onclick="navigateRecord(-1)" disabled>◀</button>
+      <span id="query-counter" style="font-size:14px; font-weight:700; color:#333; min-width:64px; text-align:center; white-space:nowrap;"></span>
+      <button type="button" id="next-btn" class="nav-btn" onclick="navigateRecord(1)">▶</button>
+    </div>
+    <span id="query-result-msg" style="font-size:13px; color:#888;"></span>
+  </div>
+</div>
+
+<div class="page" id="report-form">
+
+  <!-- 제목 -->
+  <div class="title-row">
+    <div class="main-title">작 업 일 보 (스캔)</div><div class="scan-actions"><button type="button" id="scanPick">가져오기</button><button type="button" id="scanAnalyze">AI 분석</button></div>
+  </div>
+
+  <!-- 1. 기본관리항목 -->
+  <div class="section-title">1. 기본관리항목</div>
+  <table>
+    <colgroup>
+      <col style="width:13%"><col style="width:20.3%">
+      <col style="width:13%"><col style="width:20.3%">
+      <col style="width:13%"><col style="width:20.4%">
+    </colgroup>
+    <tr>
+      <td class="label">작업일</td>
+      <td><input type="date" id="work-date"></td>
+      <td class="label">작업시간</td>
+      <td>
+        <div class="work-time-main-cell">
+          <button type="button" id="work-time-btn" class="work-time-open-btn" onclick="openWorkTimeModal()">시간 입력</button>
+          <span id="work-time-summary" class="work-time-summary">0분</span>
+        </div>
+      </td>
+      <td class="label">작업자</td>
+      <td>
+        <div class="worker-cell">
+          <div class="dd-wrap" style="flex:1">
+            <input class="dd-input" id="worker" placeholder="선택" readonly onclick="toggleDd('dd-worker')">
+            <span class="dd-arrow">▾</span>
+            <div class="dd-list" id="dd-worker"></div>
+          </div>
+          <span>(인)</span>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">고객사</td>
+      <td>
+        <div class="dd-wrap">
+          <input class="dd-input" id="customer" placeholder="선택▾" readonly onclick="toggleDd('dd-customer')">
+          <span class="dd-arrow">▾</span>
+          <div class="dd-list" id="dd-customer"></div>
+        </div>
+      </td>
+      <td class="label">품명</td>
+      <td>
+        <div class="dd-wrap">
+          <input class="dd-input disabled" id="product-name" placeholder="고객사 먼저 선택" readonly onclick="toggleDd('dd-product-name')">
+          <span class="dd-arrow">▾</span>
+          <div class="dd-list" id="dd-product-name"></div>
+        </div>
+      </td>
+      <td class="label">품번</td>
+      <td>
+        <div class="dd-wrap">
+          <input class="dd-input disabled" id="product-no" placeholder="품명 먼저 선택" readonly onclick="toggleDd('dd-product-no')">
+          <span class="dd-arrow">▾</span>
+          <div class="dd-list" id="dd-product-no"></div>
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">도면</td>
+      <td style="text-align:center">
+        <span class="cb-group"><input type="checkbox" id="draw-yes"><label for="draw-yes">유</label></span>
+        <span class="cb-group"><input type="checkbox" id="draw-no"><label for="draw-no">무</label></span>
+      </td>
+      <td class="label">재질</td>
+      <td>
+        <div class="dd-wrap">
+          <input class="dd-input" id="material" placeholder="선택▾" readonly onclick="toggleDd('dd-material')">
+          <span class="dd-arrow">▾</span>
+          <div class="dd-list" id="dd-material"></div>
+        </div>
+      </td>
+      <td class="label">소재상태</td>
+      <td style="text-align:center">
+        <span class="cb-group"><input type="checkbox" id="mat-ok"><label for="mat-ok">양호</label></span>
+        <span class="cb-group"><input type="checkbox" id="mat-bad"><label for="mat-bad">불량</label></span>
+      </td>
+    </tr>
+    <tr>
+      <td class="label">설비명</td>
+      <td>
+        <div class="dd-wrap">
+          <input class="dd-input" id="equip-name" placeholder="선택▾" readonly onclick="toggleDd('dd-equip-name')">
+          <span class="dd-arrow">▾</span>
+          <div class="dd-list" id="dd-equip-name"></div>
+        </div>
+      </td>
+      <td class="label">설비번호</td>
+      <td><input type="text" id="equip-no" readonly
+            style="background:#f5f7fa;color:#333;cursor:default;"
+            placeholder="설비명 선택 시 자동입력"></td>
+      <td class="label">설비상태</td>
+      <td style="text-align:center">
+        <span class="cb-group"><input type="checkbox" id="equip-ok"><label for="equip-ok">양호</label></span>
+        <span class="cb-group"><input type="checkbox" id="equip-bad"><label for="equip-bad">이상</label></span>
+      </td>
+    </tr>
+  </table>
+
+  <!-- 2. 생산수량현황 -->
+  <div class="section-title">2. 생산수량현황</div>
+  <table>
+    <tr>
+      <th>계획수량</th><th>투입수량</th><th>양품수량</th>
+      <th><span class="th-with-btn">불량수량<button type="button" id="defect-detail-btn" class="detail-trigger-btn" onclick="openDefectModal()">상세</button></span></th>
+      <th>재작업수량</th><th>가동시간</th>
+      <th><span class="th-with-btn">비가동시간<button type="button" id="downtime-detail-btn" class="detail-trigger-btn" onclick="openDowntimeModal()">상세</button></span></th>
+      <th>템퍼링작업</th><th>교정작업</th>
+    </tr>
+    <tr>
+      <td><input type="number" id="plan-qty" min="0"></td>
+      <td><input type="number" id="input-qty" min="0"></td>
+      <td><input type="number" id="good-qty" readonly style="background:#f3f6fa;color:#1a3a5c;font-weight:700;text-align:center;" title="양품수량 = 투입수량 - 불량수량으로 자동 계산됩니다."></td>
+      <td><input type="number" id="bad-qty" min="0"></td>
+      <td><input type="number" id="rework-qty" min="0"></td>
+      <td><input type="text" id="op-time" readonly style="background:#f3f6fa;color:#1a3a5c;font-weight:700;text-align:center;" title="작업시간 상세에서 자동 계산됩니다."></td>
+      <td><input type="text" id="non-op-time"></td>
+      <td style="text-align:center">
+        <div><span class="cb-group"><input type="checkbox" id="temper-do"><label for="temper-do">실시</label></span></div>
+        <div><span class="cb-group"><input type="checkbox" id="temper-skip"><label for="temper-skip">미실시</label></span></div>
+      </td>
+      <td style="text-align:center">
+        <div><span class="cb-group"><input type="checkbox" id="correct-do"><label for="correct-do">실시</label></span></div>
+        <div><span class="cb-group"><input type="checkbox" id="correct-skip"><label for="correct-skip">미실시</label></span></div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- 3. 주요공정 파라미터 -->
+  <div class="section-title">3. 주요공정 파라미터</div>
+  <table>
+    <!-- 설정값 헤더 → 경화깊이 P1·P2·P3 입력 / 우측 열은 예비항목 -->
+    <tr>
+      <th style="width:70px">항목</th>
+      <th><span class="th-with-btn">전압(V)<button class="std-btn" onclick="setStd('volt-set','12.5')">표준</button></span></th>
+      <th><span class="th-with-btn">전류(A)<button class="std-btn" onclick="setStd('amp-set','8.25')">표준</button></span></th>
+      <th><span class="th-with-btn">출력(kW)<button class="std-btn" onclick="setStd('kw-set','1.25')">표준</button></span></th>
+      <th><span class="th-with-btn">주파수(kHz)<button class="std-btn" onclick="setStd('khz-set','120')">표준</button></span></th>
+      <th>경화깊이</th>
+      <th>예비항목</th>
+    </tr>
+    <!-- 설정값 입력 → 경화깊이 P1 / 예비항목 P1 -->
+    <tr>
+      <td class="label">설정값</td>
+      <td><div class="preset"><span>st 12.5/</span><input type="text" id="volt-set"></div></td>
+      <td><div class="preset"><span>st 8.25/</span><input type="text" id="amp-set"></div></td>
+      <td><div class="preset"><span>st 1.25/</span><input type="text" id="kw-set"></div></td>
+      <td><div class="preset"><span>st 120/</span><input type="text" id="khz-set"></div></td>
+      <td style="padding:3px 5px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span style="font-size:11px;color:#1a3a5c;font-weight:600;white-space:nowrap;">P1 /</span>
+          <input type="text" id="hardening-depth-p1" style="flex:1;text-align:center;">
+        </div>
+      </td>
+      <td style="padding:3px 5px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span style="font-size:11px;color:#1a3a5c;font-weight:600;white-space:nowrap;">P1 /</span>
+          <input type="text" id="p1-val" value="d" style="flex:1;text-align:center;">
+        </div>
+      </td>
+    </tr>
+    <!-- 가열조건 헤더 → 경화깊이 P2 / 예비항목 P2 -->
+    <tr>
+      <th>항목</th><th>가열시간(sec)</th><th>이동속도(mm/s)</th>
+      <th>코일-제품간격(mm)</th><th>회전수(RPM)</th>
+      <td style="padding:3px 5px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span style="font-size:11px;color:#1a3a5c;font-weight:600;white-space:nowrap;">P2 /</span>
+          <input type="text" id="hardening-depth-p2" style="flex:1;text-align:center;">
+        </div>
+      </td>
+      <td style="padding:3px 5px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span style="font-size:11px;color:#1a3a5c;font-weight:600;white-space:nowrap;">P2 /</span>
+          <input type="text" id="p2-val" value="e" style="flex:1;text-align:center;">
+        </div>
+      </td>
+    </tr>
+    <!-- 가열조건 입력 → 경화깊이 P3 / 예비항목 P3 -->
+    <tr>
+      <td class="label">가열조건</td>
+      <td><input type="text" id="heat-time" style="text-align:center;"></td>
+      <td><input type="text" id="move-speed" style="text-align:center;"></td>
+      <td><input type="text" id="coil-gap" style="text-align:center;"></td>
+      <td><input type="text" id="rpm" style="text-align:center;"></td>
+      <td style="padding:3px 5px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span style="font-size:11px;color:#1a3a5c;font-weight:600;white-space:nowrap;">P3 /</span>
+          <input type="text" id="hardening-depth-p3" style="flex:1;text-align:center;">
+        </div>
+      </td>
+      <td style="padding:3px 5px;">
+        <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+          <span style="font-size:11px;color:#1a3a5c;font-weight:600;white-space:nowrap;">P3 /</span>
+          <input type="text" id="p3-val" value="f" style="flex:1;text-align:center;">
+        </div>
+      </td>
+    </tr>
+    <!-- 냉각조건 헤더 → 기존 심부경도 위치를 교정시간(hr)로 변경 -->
+    <tr>
+      <th>항목</th><th>냉각수압력(bar)</th><th>냉각수온도(℃)</th>
+      <th>냉각시간(sec)</th><th>LOT NO</th>
+      <th style="font-size:8.4px;">NO6</th>
+      <th>교정시간(hr)</th>
+    </tr>
+    <!-- 냉각조건 입력 → 교정시간(hr) 입력칸 -->
+    <tr>
+      <td class="label">냉각조건</td>
+      <td><input type="text" id="cool-bar" style="text-align:center;"></td>
+      <td><input type="text" id="cool-temp" style="text-align:center;"></td>
+      <td><input type="text" id="cool-time" style="text-align:center;"></td>
+      <td><input type="text" id="lot-no" readonly style="text-align:center;background:#f3f6fa;color:#1a3a5c;font-weight:700;" title="신규입력 시 회사별 다음 LOT NO가 자동 표시됩니다."></td>
+      <td style="text-align:center;"><input type="text" id="no5-set" placeholder="NO7" style="text-align:center;font-size:8.4px;"></td>
+      <td style="padding:3px 5px;">
+        <input type="text" id="correction-time-hr" style="width:100%;text-align:center;" placeholder="시간">
+      </td>
+    </tr>
+    <!-- 조건값 헤더 → 도면경도(Hrc,Hs), 도면경화깊이(mm), 교정값 배치 -->
+    <tr>
+      <th>항목</th><th>템퍼링온도(℃)</th><th>템퍼링시간(hr)</th>
+      <th>도면경도(Hrc,Hs)</th><th>도면경화깊이(mm)</th>
+      <th>도면심부경도(hv)</th>
+      <th>교정값(mm)</th>
+    </tr>
+    <!-- 조건값 입력 → 도면경화깊이(mm) / 교정값 입력칸 -->
+    <tr>
+      <td class="label">조건값</td>
+      <td><input type="text" id="temper-temp" style="text-align:center;"></td>
+      <td><input type="text" id="temper-time" style="text-align:center;"></td>
+      <td><input type="text" id="temper-hard" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hard" style="text-align:center;"></td>
+      <td style="text-align:center;"><input type="text" id="core-hardness-standard" title="검사성적서 심부경도 관리기준(규격)으로 자동 연결됩니다." style="text-align:center;"></td>
+      <td style="padding:3px 5px;">
+        <input type="text" id="correct-val" style="width:100%;text-align:center;">
+      </td>
+    </tr>
+  </table>
+
+  <!-- 주요공정 파라미터 추가 측정값 표 (실제 DB 연결) -->
+  <table id="process-parameter-extra-table" style="margin-top:8px; table-layout:fixed;">
+    <colgroup>
+      <col style="width:70px;">
+      <col span="8" style="width:calc((100% - 70px) / 8);">
+    </colgroup>
+    <tr>
+      <th style="background:#fff3bf;">항목</th>
+      <th style="background:#fff3bf;">p01</th>
+      <th style="background:#fff3bf;">p02</th>
+      <th style="background:#fff3bf;">p03</th>
+      <th style="background:#fff3bf;">p04</th>
+      <th style="background:#fff3bf;">p05</th>
+      <th style="background:#fff3bf;">p06</th>
+      <th style="background:#fff3bf;">p07</th>
+      <th style="background:#fff3bf;">p08</th>
+    </tr>
+    <tr>
+      <td class="label" style="background:#fff3bf;">표면경도</td>
+      <td><input type="text" id="surface-hardness-p01" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p02" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p03" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p04" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p05" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p06" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p07" style="text-align:center;"></td>
+      <td><input type="text" id="surface-hardness-p08" style="text-align:center;"></td>
+    </tr>
+    <tr>
+      <td class="label" style="background:#fff3bf;">심부경도</td>
+      <td><input type="text" id="core-hardness-p01" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p02" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p03" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p04" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p05" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p06" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p07" style="text-align:center;"></td>
+      <td><input type="text" id="core-hardness-p08" style="text-align:center;"></td>
+    </tr>
+  </table>
+
+  <!-- 4. 설비 및 코일점검 -->
+  <div class="section-title">4. 설비 및 코일점검</div>
+  <table>
+    <tr>
+      <th style="width:68px">코일번호</th>
+      <th style="width:110px">코일 세척</th>
+      <th style="width:120px">변형/스파크흔</th>
+      <th style="width:100px">냉각수농도(%)</th>
+      <th style="width:100px">냉각수 오염도</th>
+      <th>센서(온도/압력) 상태</th>
+    </tr>
+    <tr>
+      <td><input type="text" id="coil-no"></td>
+      <td>
+        <div><span class="cb-group"><input type="checkbox" id="wash-done"><label for="wash-done">완료</label></span></div>
+        <div><span class="cb-group"><input type="checkbox" id="wash-skip"><label for="wash-skip">미시행</label></span></div>
+      </td>
+      <td>
+        <div><span class="cb-group"><input type="checkbox" id="deform-no"><label for="deform-no">이상없음</label></span></div>
+        <div><span class="cb-group"><input type="checkbox" id="deform-yes"><label for="deform-yes">이상있음</label></span></div>
+      </td>
+      <td><input type="text" id="cool-conc" placeholder="예) 5%"></td>
+      <td>
+        <div><span class="cb-group"><input type="checkbox" id="water-ok"><label for="water-ok">양호</label></span></div>
+        <div><span class="cb-group"><input type="checkbox" id="water-rep"><label for="water-rep">요교체</label></span></div>
+      </td>
+      <td>
+        <div><span class="cb-group"><input type="checkbox" id="sensor-ok"><label for="sensor-ok">정상</label></span></div>
+        <div class="sensor-bad-row">
+          <input type="checkbox" id="sensor-bad">
+          <label for="sensor-bad">이상(내용:</label>
+          <input type="text" id="sensor-detail" placeholder="">
+          <span style="font-size:13px">)</span>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- 5. 비가동 유무 -->
+  <div class="section-title">5. 비가동 유무</div>
+  <table>
+    <tr>
+      <th style="width:38px">No.</th>
+      <th>비가동 유형</th>
+      <th style="width:80px">비가동Hr</th>
+      <th style="width:72px">부품교체</th>
+      <th style="width:72px">SPARE품</th>
+      <th>조치/비고</th>
+    </tr>
+    <tr>
+      <td class="no-cell">1</td>
+      <td><input type="text" id="non-type1"></td>
+      <td><input type="text" id="non-hr1"></td>
+      <td><input type="text" id="part-rep1"></td>
+      <td><input type="text" id="spare1"></td>
+      <td><input type="text" id="action1"></td>
+    </tr>
+  </table>
+
+  <!-- 6. 소재입고검사 -->
+  <div class="section-title">6. 소재입고검사</div>
+  <table>
+    <tr>
+      <th style="width:120px">입고일</th>
+      <th style="width:70px">입고수량</th>
+      <th style="width:60px">외관</th>
+      <th style="width:80px">도면(사양)</th>
+      <th style="width:110px">열처리(QT)</th>
+      <th style="width:120px">출고일</th>
+      <th style="width:70px">출고수량</th>
+      <th style="width:80px">발청작업</th>
+      <th style="width:80px">검사결과</th>
+    </tr>
+    <tr>
+      <td style="padding:2px 3px;"><input type="date" id="inspect-date" style="width:100%;font-size:12px;padding:1px 2px;"></td>
+      <td><input type="number" id="insp-qty" min="0"></td>
+      <td style="text-align:center;">
+        <span class="cb-group"><input type="checkbox" id="insp-outer-ok"><label for="insp-outer-ok">양호</label></span>
+        <span class="cb-group"><input type="checkbox" id="insp-outer-bad"><label for="insp-outer-bad">불량</label></span>
+      </td>
+      <td style="text-align:center;">
+        <span class="cb-group"><input type="checkbox" id="insp-draw-ok"><label for="insp-draw-ok">확인</label></span>
+        <span class="cb-group"><input type="checkbox" id="insp-draw-no"><label for="insp-draw-no">미확인</label></span>
+      </td>
+      <td style="text-align:center;">
+        <span class="cb-group"><input type="checkbox" id="qt-do"><label for="qt-do">실시</label></span>
+        <span class="cb-group"><input type="checkbox" id="qt-skip"><label for="qt-skip">미실시</label></span>
+      </td>
+      <td style="padding:2px 3px;"><input type="date" id="tag-date" style="width:100%;font-size:12px;padding:1px 2px;"></td>
+      <td><input type="number" id="tag-qty" min="0"></td>
+      <td style="text-align:center;">
+        <span class="cb-group"><input type="checkbox" id="trade-write"><label for="trade-write">발청작업</label></span>
+      </td>
+      <td style="text-align:center;">
+        <span class="cb-group"><input type="checkbox" id="insp-result-ok"><label for="insp-result-ok">양호</label></span>
+        <span class="cb-group"><input type="checkbox" id="insp-result-bad"><label for="insp-result-bad">불량</label></span>
+      </td>
+    </tr>
+  </table>
+
+  <!-- 7. 특이 사항 -->
+  <table style="margin-top:8px">
+    <tr>
+      <td class="label" style="width:72px;vertical-align:top;padding-top:8px">7. 특이 사항</td>
+      <td><textarea id="special-note" placeholder="특이 사항을 입력하세요."></textarea></td>
+    </tr>
+  </table>
+
+  <!-- 버튼 -->
+  <div class="btn-row">
+    <button class="btn" id="btn-new" type="button" onclick="startNew()">신규입력</button>
+    <button class="btn" id="btn-edit" type="button" onclick="startEdit()" disabled>수정</button>
+    <button class="btn reset" id="btn-reset" type="button" onclick="resetCurrentForm()">초기화</button>
+    <button class="btn db-save-btn" id="btn-save" type="button" onclick="saveRecord()">💾 저장</button>
+  </div>
+</div>
+
+
+<!-- ══ 작업시간 상세 팝업 ══ -->
+<div id="work-time-modal" class="detail-modal-overlay" onclick="closeModalByBackdrop(event, 'work-time-modal')">
+  <div class="detail-modal work-time-detail-modal" role="dialog" aria-modal="true" aria-labelledby="work-time-modal-title">
+    <div class="detail-modal-header">
+      <div>
+        <h3 id="work-time-modal-title">작업시간 상세</h3>
+        <p>시작시간과 종료시간만 직접 입력합니다.</p>
+      </div>
+      <button type="button" class="detail-modal-close" onclick="closeDetailModal('work-time-modal')" aria-label="닫기">×</button>
+    </div>
+    <div class="detail-modal-body">
+      <div id="work-time-readonly-note" class="detail-readonly-note">조회 상태입니다. 수정 버튼을 누른 후 작업시간을 변경할 수 있습니다.</div>
+      <div class="detail-help">
+        시작시간과 종료시간을 숫자 4자리로 직접 입력하세요. 작업 구간이 점심시간(12:00~13:00)과 겹치면 겹친 시간이 자동 제외됩니다. 별도의 휴식시간은 계산하지 않습니다.
+      </div>
+      <div class="work-time-example">
+        <strong>입력 예시</strong><br>
+        0800 입력 → 08:00 표시 / 1730 입력 → 17:30 표시<br>
+        08:00 ~ 17:00 입력 → 점심시간 1시간 제외 → 작업시간 8시간
+      </div>
+      <div class="detail-table-wrap">
+        <table class="detail-table work-time-table">
+          <thead>
+            <tr>
+              <th style="width:54px">No.</th>
+              <th style="width:180px">시작시간</th>
+              <th style="width:36px"></th>
+              <th style="width:180px">종료시간</th>
+              <th style="width:180px">작업시간(자동)</th>
+              <th style="width:72px">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="work-time-detail-body"></tbody>
+          <tfoot>
+            <tr class="detail-total-row">
+              <td colspan="4" style="text-align:right">합계</td>
+              <td id="work-time-modal-total" class="detail-total-text" style="text-align:center">0분</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <button type="button" id="work-time-add-btn" class="detail-add-btn" data-edit-only onclick="addWorkTimeRow()">＋ 작업시간 행 추가</button>
+    </div>
+    <div class="detail-modal-footer">
+      <button type="button" class="detail-modal-btn" onclick="closeDetailModal('work-time-modal')">닫기</button>
+      <button type="button" id="work-time-apply-btn" class="detail-modal-btn apply" data-edit-only onclick="applyWorkTimeModal()">적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 불량유형 상세 팝업 ══ -->
+<div id="defect-modal" class="detail-modal-overlay" onclick="closeModalByBackdrop(event, 'defect-modal')">
+  <div class="detail-modal small" role="dialog" aria-modal="true" aria-labelledby="defect-modal-title">
+    <div class="detail-modal-header">
+      <div>
+        <h3 id="defect-modal-title">불량유형별 수량</h3>
+        <p>유형별 불량수량 합계가 작업일보의 불량수량에 반영됩니다.</p>
+      </div>
+      <button type="button" class="detail-modal-close" onclick="closeDetailModal('defect-modal')" aria-label="닫기">×</button>
+    </div>
+    <div class="detail-modal-body">
+      <div id="defect-readonly-note" class="detail-readonly-note">조회 상태입니다. 수정 버튼을 누른 후 불량수량을 변경할 수 있습니다.</div>
+      <div class="detail-table-wrap">
+        <table class="detail-table compact">
+          <thead>
+            <tr><th style="width:110px">불량유형</th><th style="width:130px">불량수량</th><th>비고</th></tr>
+          </thead>
+          <tbody id="defect-detail-body"></tbody>
+          <tfoot>
+            <tr class="detail-total-row">
+              <td style="text-align:right">합계</td>
+              <td id="defect-modal-total" class="detail-total-text" style="text-align:center">0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="detail-modal-footer">
+      <button type="button" class="detail-modal-btn" onclick="closeDetailModal('defect-modal')">닫기</button>
+      <button type="button" id="defect-apply-btn" class="detail-modal-btn apply" data-edit-only onclick="applyDefectModal()">적용</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 비가동유형 상세 팝업 ══ -->
+<div id="downtime-modal" class="detail-modal-overlay" onclick="closeModalByBackdrop(event, 'downtime-modal')">
+  <div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="downtime-modal-title">
+    <div class="detail-modal-header">
+      <div>
+        <h3 id="downtime-modal-title">비가동유형별 시간</h3>
+        <p>시간과 분을 입력하면 합계가 작업일보의 비가동시간에 반영됩니다.</p>
+      </div>
+      <button type="button" class="detail-modal-close" onclick="closeDetailModal('downtime-modal')" aria-label="닫기">×</button>
+    </div>
+    <div class="detail-modal-body">
+      <div id="downtime-readonly-note" class="detail-readonly-note">조회 상태입니다. 수정 버튼을 누른 후 비가동시간을 변경할 수 있습니다.</div>
+      <div class="detail-table-wrap">
+        <table class="detail-table">
+          <thead>
+            <tr>
+              <th style="width:100px">비가동유형</th>
+              <th style="width:88px">시간</th>
+              <th style="width:88px">분</th>
+              <th>조치/비고</th>
+            </tr>
+          </thead>
+          <tbody id="downtime-detail-body"></tbody>
+          <tfoot>
+            <tr class="detail-total-row">
+              <td style="text-align:right">합계</td>
+              <td colspan="2" id="downtime-modal-total" class="detail-total-text" style="text-align:center">0분</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+    <div class="detail-modal-footer">
+      <button type="button" class="detail-modal-btn" onclick="closeDetailModal('downtime-modal')">닫기</button>
+      <button type="button" id="downtime-apply-btn" class="detail-modal-btn apply" data-edit-only onclick="applyDowntimeModal()">적용</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">처리되었습니다.</div>
+
+
+<script>
+"use strict";
+
+/* =========================================================
+   Supabase / 멀티테넌트 설정
+   ========================================================= */
+const SUPABASE_URL = "https://enxtgbyslnryxvfpjdkc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9w9ktk0x4D8I6QodkWOthA_4FcxzMwD";
+const TABLE_NAME = "Total_Production_DB";
+const LOGIN_PAGE_URL = "../index.html";
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
+
+let currentUser = null;
+let currentProfile = null;
+let currentCompanyName = "";
+let mode = "new";             // new | view | edit
+let selectedRecordId = null;
+let formDirty = false;
+
+let EMPLOYEES = [];
+let CUSTOMERS = [];
+let MATERIALS = [];
+let EQUIPMENT_LIST = [];
+let PRODUCT_DATA = {};
+let queryResults = [];
+let queryIndex = 0;
+let openDdId = null;
+let openQfId = null;
+let masterRefreshInProgress = false;
+let lastMasterRefreshAt = 0;
+// 신규입력/초기화 중 비동기 기준정보 갱신이 이전 선택값을 다시 복원하지 못하도록 하는 버전값
+let formSelectionEpoch = 0;
+
+
+const DEFECT_TYPES = ["외관", "융착", "찍힘", "탈락", "경도", "변형"];
+const DOWNTIME_TYPES = [
+  "교육", "공사", "개발", "방문", "기타1",
+  "전기", "냉각", "코일", "기타2",
+  "조건", "사양", "기타3"
+];
+
+let workTimeDetails = [];
+let defectDetails = makeEmptyDefectDetails();
+let downtimeDetails = makeEmptyDowntimeDetails();
+
+let tempWorkTimeDetails = [];
+let tempDefectDetails = [];
+let tempDowntimeDetails = [];
+
+const SELECT_COLUMNS = [
+  "production_system_id","company_id","source_record_key","company_name_raw",
+  "work_date","receiving_date","customer_name","item_name","item_number",
+  "day_night_shift","worker_name","drawing_status","material_name",
+  "material_condition","equipment_name","equipment_number","equipment_condition",
+  "planned_quantity","input_quantity","good_quantity","defect_quantity",
+  "rework_quantity","operation_hours","downtime_hours","tempering_work",
+  "straightening_work","voltage_v","current_a","output_kw","frequency_khz",
+  "heating_time_sec","moving_speed_mm_sec","coil_product_gap_mm","rotation_rpm",
+  "cooling_water_pressure_bar","cooling_water_temperature_c","cooling_time_sec",
+  "lot_no","tempering_temperature_c","tempering_time_hr",
+  "tempering_hardness_hrc","straightening_value_mm","coil_number",
+  "coil_cleaning","deformation_spark_mark","cooling_water_concentration_pct",
+  "cooling_water_contamination","sensor_status","sensor_abnormal_detail",
+  "downtime_type","downtime_hr","part_replacement","spare_part","action_notes",
+  "receiving_quantity","receiving_appearance","receiving_drawing",
+  "receiving_heat_treatment_qt","shipping_date","shipping_quantity",
+  "rust_prevention_work","inspection_result","working_hours",
+  "p1","p2","p3","p4","p5","p6","p7","p8",
+  "hardening_depth","hardening_depth_p1","hardening_depth_p2","hardening_depth_p3",
+  "hardening_depth_p4","hardening_depth_p5","hardening_depth_p6","hardening_depth_p7","hardening_depth_p8",
+  "core_hardness_p1","core_hardness_p2","core_hardness_p3",
+  "core_hardness_p4","core_hardness_p5","core_hardness_p6","core_hardness_p7","core_hardness_p8",
+  "core_hardness_standard",
+  "correction_time_hr","special_notes","is_active"
+].join(",");
+
+/* =========================================================
+   인증 및 회사 권한
+   ========================================================= */
+function redirectToLogin() {
+  window.location.replace(LOGIN_PAGE_URL);
+}
+
+async function verifyCompanyAccess() {
+  const { data:userData, error:userError } = await sb.auth.getUser();
+  const user = userData && userData.user;
+
+  if (userError || !user) {
+    redirectToLogin();
+    return false;
+  }
+
+  const { data:profile, error:profileError } = await sb
+    .from("profiles")
+    .select("company_id,is_active,login_enabled,access_role")
+    .eq("user_id", user.id)
+    .single();
+
+  if (
+    profileError ||
+    !profile ||
+    profile.is_active !== true || profile.login_enabled !== true || !["admin","user"].includes(profile.access_role) ||
+    profile.company_id !== "17f2ff71-20db-49ff-b682-279989776817"
+  ) {
+    console.error("회사 권한 확인 실패:", profileError);
+    await sb.auth.signOut({ scope:"local" });
+    redirectToLogin();
+    return false;
+  }
+
+  currentUser = user;
+  currentProfile = profile;
+
+  const companyResult = await sb
+    .from("companies")
+    .select("company_name")
+    .eq("company_id", profile.company_id)
+    .maybeSingle();
+
+  if (!companyResult.error && companyResult.data) {
+    currentCompanyName = companyResult.data.company_name || "";
+  }
+
+  return true;
+}
+
+sb.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") redirectToLogin();
+});
+
+/* =========================================================
+   공통 유틸
+   ========================================================= */
+function todayLocal() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 10);
+}
+
+function val(id) {
+  return (document.getElementById(id)?.value || "").trim();
+}
+
+function cb(id) {
+  return !!document.getElementById(id)?.checked;
+}
+
+function textOrNull(id) {
+  const value = val(id);
+  return value === "" ? null : value;
+}
+
+function integerOrNull(id) {
+  const value = val(id).replace(/,/g, "");
+  if (value === "") return null;
+  const number = Number(value);
+  return Number.isInteger(number) ? number : NaN;
+}
+
+function decimalOrNull(id) {
+  const value = val(id).replace(/,/g, "");
+  if (value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : NaN;
+}
+
+function choice(yesId, yesText, noId, noText) {
+  if (cb(yesId)) return yesText;
+  if (cb(noId)) return noText;
+  return null;
+}
+
+function setValue(id, value) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  element.value = value === null || value === undefined ? "" : String(value);
+}
+
+function restoreReserveParameterMarkers() {
+  // 우측 예비항목 P1~P3는 향후 다른 용도로 사용할 수 있도록
+  // 현재 화면 확인용 문자 d/e/f만 유지합니다.
+  // 경화깊이 P1~P3는 실제 DB 값(hardening_depth_p1~p3)을 사용하므로
+  // 여기에서 임의 값을 넣지 않습니다.
+  setValue("p1-val", "d");
+  setValue("p2-val", "e");
+  setValue("p3-val", "f");
+}
+
+function updateGoodQuantity() {
+  const inputElement = document.getElementById("input-qty");
+  const defectElement = document.getElementById("bad-qty");
+  const goodElement = document.getElementById("good-qty");
+  if (!inputElement || !defectElement || !goodElement) return;
+
+  const inputText = String(inputElement.value || "").trim();
+  const defectText = String(defectElement.value || "").trim();
+
+  if (inputText === "") {
+    goodElement.value = "";
+    return;
+  }
+
+  const inputQuantity = Number(inputText);
+  const defectQuantity = defectText === "" ? 0 : Number(defectText);
+
+  if (
+    !Number.isInteger(inputQuantity) ||
+    !Number.isInteger(defectQuantity)
+  ) {
+    goodElement.value = "";
+    return;
+  }
+
+  goodElement.value = String(inputQuantity - defectQuantity);
+}
+
+function setChecked(id, checked) {
+  const element = document.getElementById(id);
+  if (element) element.checked = !!checked;
+}
+
+function setChoice(yesId, noId, value, yesText, noText) {
+  setChecked(yesId, String(value || "") === yesText);
+  setChecked(noId, String(value || "") === noText);
+}
+
+function dbErrorMessage(error) {
+  if (!error) return "알 수 없는 오류";
+  return error.message || error.details || error.hint || String(error);
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.style.display = "block";
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => {
+    toast.style.display = "none";
+  }, 2800);
+}
+
+function showWarning(message, type = "info") {
+  const box = document.getElementById("numeric-warning");
+  box.className = "numeric-warning show " + type;
+  box.textContent = message;
+}
+
+function clearWarning() {
+  const box = document.getElementById("numeric-warning");
+  box.className = "numeric-warning info";
+  box.textContent = "";
+}
+
+function setLoading(show, message) {
+  const modal = document.getElementById("load-modal");
+  const status = document.getElementById("load-status");
+  if (status && message) status.textContent = message;
+  modal.style.display = show ? "flex" : "none";
+}
+
+function generateSourceRecordKey() {
+  const uuid = crypto.randomUUID
+    ? crypto.randomUUID().replace(/-/g, "")
+    : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  return "web_" + uuid;
+}
+
+function formatLotNumber(sequence) {
+  return "HT-" + String(sequence).padStart(3, "0") + "-01";
+}
+
+async function loadNextLotNo() {
+  if (!currentProfile || mode !== "new") return;
+
+  const lotInput = document.getElementById("lot-no");
+  lotInput.readOnly = true;
+  lotInput.value = "조회 중...";
+
+  try {
+    const { data, error } = await sb
+      .from(TABLE_NAME)
+      .select("lot_no")
+      .eq("company_id", currentProfile.company_id)
+      .not("lot_no", "is", null)
+      .like("lot_no", "HT-%-01")
+      .limit(5000);
+
+    if (error) throw error;
+
+    let maxSequence = 0;
+    (data || []).forEach((row) => {
+      const match = /^HT-(\d+)-01$/.exec(String(row.lot_no || "").trim());
+      if (!match) return;
+      maxSequence = Math.max(maxSequence, Number(match[1]) || 0);
+    });
+
+    lotInput.value = formatLotNumber(maxSequence + 1);
+    lotInput.title = "로그인 회사의 다음 LOT NO가 자동 설정되었습니다.";
+  } catch (error) {
+    lotInput.value = "";
+    showWarning("LOT NO 조회 실패: " + dbErrorMessage(error), "error");
+    showToast("❌ 다음 LOT NO를 불러오지 못했습니다.");
+  }
+}
+
+async function findDuplicateWorkRecord() {
+  let query = sb
+    .from(TABLE_NAME)
+    .select("production_system_id,lot_no")
+    .eq("company_id", currentProfile.company_id)
+    .eq("work_date", val("work-date"))
+    .eq("customer_name", val("customer"))
+    .eq("item_name", val("product-name"))
+    .eq("item_number", val("product-no"))
+    .eq("is_active", true)
+    .limit(1);
+
+  if (mode === "edit" && selectedRecordId) {
+    query = query.neq("production_system_id", selectedRecordId);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data || [])[0] || null;
+}
+
+/* =========================================================
+   모드 관리: 입력 / 조회 / 수정 / 저장
+   ========================================================= */
+function setFormEnabled(enabled) {
+  const form = document.getElementById("report-form");
+  form.classList.toggle("form-locked", !enabled);
+
+  form.querySelectorAll("input, textarea").forEach((element) => {
+    element.disabled = !enabled;
+  });
+
+  // 설비번호는 항상 자동입력·읽기전용
+  const equipmentNumber = document.getElementById("equip-no");
+  equipmentNumber.disabled = !enabled;
+  equipmentNumber.readOnly = true;
+
+  form.querySelectorAll(".std-btn").forEach((button) => {
+    button.disabled = !enabled;
+  });
+}
+
+function setMode(nextMode) {
+  mode = nextMode;
+  const editing = mode === "new" || mode === "edit";
+  setFormEnabled(editing);
+
+  const badge = document.getElementById("mode-badge");
+  badge.className = "mode-badge " + mode;
+  badge.textContent =
+    mode === "new" ? "신규입력" :
+    mode === "edit" ? "수정중" : "조회됨";
+
+  document.getElementById("btn-edit").disabled =
+    !selectedRecordId || editing;
+  document.getElementById("btn-save").disabled = !editing;
+}
+
+function clearFormValues() {
+  closeAllDetailModals();
+  closeDd();
+  const form = document.getElementById("report-form");
+
+  // 작업일보 입력 영역의 문자/숫자/날짜 값을 전부 초기화합니다.
+  form.querySelectorAll('input[type="text"], input[type="number"], input[type="date"]')
+    .forEach((element) => { element.value = ""; });
+
+  // 모든 체크박스를 해제합니다.
+  form.querySelectorAll('input[type="checkbox"]')
+    .forEach((element) => { element.checked = false; });
+
+  form.querySelectorAll("textarea")
+    .forEach((element) => { element.value = ""; });
+
+  // 커스텀 드롭다운은 일반 input 초기화와 별도로 명시적으로 초기화합니다.
+  setValue("worker", "");
+  setValue("customer", "");
+  setValue("product-name", "");
+  setValue("product-no", "");
+  setValue("material", "");
+  setValue("equip-name", "");
+  setValue("equip-no", "");
+
+  // 고객사 미선택 상태에 맞춰 품명/품번 드롭다운 목록과 안내문구도 초기화합니다.
+  refreshInputItemDropdowns("");
+
+  restoreReserveParameterMarkers();
+
+  // 신규 작업일보의 작업일은 오늘 날짜를 기본값으로 유지합니다.
+  document.getElementById("work-date").value = todayLocal();
+
+  selectedRecordId = null;
+  resetDetailState();
+  formDirty = false;
+  clearWarning();
+}
+
+async function startNew() {
+  if (formDirty && !confirm("저장하지 않은 입력 내용이 있습니다. 신규 입력으로 전환하시겠습니까?")) {
+    return;
+  }
+
+  // 이전 기준정보 비동기 조회가 끝나면서 고객사 등의 예전 선택값을 복원하지 못하게 합니다.
+  formSelectionEpoch += 1;
+  clearFormValues();
+  setMode("new");
+  await loadNextLotNo();
+  document.getElementById("work-date").focus();
+  showWarning("신규 작업일보 입력을 위해 작업일(오늘)과 새 LOT NO를 제외한 입력값을 모두 초기화했습니다.", "info");
+}
+
+function startEdit() {
+  if (!selectedRecordId) {
+    showToast("⚠️ 조회한 작업일보가 없습니다.");
+    return;
+  }
+  formDirty = false;
+  setMode("edit");
+  showWarning("조회한 작업일보를 수정 중입니다. 수정 후 저장 버튼을 누르세요.", "info");
+}
+
+async function resetCurrentForm() {
+  if (!confirm("현재 입력 내용을 모두 초기화하시겠습니까?")) return;
+
+  // 조회 상태에서도 조회 데이터를 다시 불러오지 않고 완전히 신규입력 상태로 초기화합니다.
+  formSelectionEpoch += 1;
+  clearFormValues();
+  setMode("new");
+  await loadNextLotNo();
+  document.getElementById("work-date").focus();
+  showWarning("초기화가 완료되었습니다. 작업일(오늘)과 새 LOT NO를 제외한 입력값을 모두 비웠습니다.", "info");
+}
+
+/* =========================================================
+   상반 체크박스 동시 선택 방지
+   ========================================================= */
+const CHECK_PAIRS = [
+  ["draw-yes","draw-no"],
+  ["mat-ok","mat-bad"],
+  ["equip-ok","equip-bad"],
+  ["temper-do","temper-skip"],
+  ["correct-do","correct-skip"],
+  ["wash-done","wash-skip"],
+  ["deform-no","deform-yes"],
+  ["water-ok","water-rep"],
+  ["sensor-ok","sensor-bad"],
+  ["insp-outer-ok","insp-outer-bad"],
+  ["insp-draw-ok","insp-draw-no"],
+  ["qt-do","qt-skip"],
+  ["insp-result-ok","insp-result-bad"]
+];
+
+function bindExclusiveCheckboxes() {
+  CHECK_PAIRS.forEach(([firstId, secondId]) => {
+    const first = document.getElementById(firstId);
+    const second = document.getElementById(secondId);
+
+    first?.addEventListener("change", () => {
+      if (first.checked && second) second.checked = false;
+    });
+
+    second?.addEventListener("change", () => {
+      if (second.checked && first) first.checked = false;
+    });
+  });
+}
+
+/* =========================================================
+   기준정보: 로그인 회사의 데이터만 조회
+   ========================================================= */
+async function loadMasterData() {
+  if (!currentProfile) return;
+
+  const preservedSelections = captureMasterSelections();
+  const selectionEpochAtStart = formSelectionEpoch;
+  const companyId = currentProfile.company_id;
+
+  const [
+    employeeResult,
+    customerResult,
+    itemResult,
+    materialResult,
+    equipmentResult
+  ] = await Promise.all([
+    sb.from("employees")
+      .select("employee_name")
+      .eq("company_id", companyId)
+      .eq("is_active", true)
+      .order("employee_name"),
+
+    sb.from("customers")
+      .select("customer_system_id,customer_name")
+      .eq("company_id", companyId)
+      .eq("is_active", true)
+      .order("customer_name"),
+
+    sb.from("items")
+      .select("item_system_id,customer_system_id,item_name,item_number")
+      .eq("company_id", companyId)
+      .eq("is_active", true)
+      .order("item_name")
+      .order("item_number"),
+
+    sb.from("materials")
+      .select("material_name")
+      .eq("company_id", companyId)
+      .eq("is_active", true)
+      .order("material_name"),
+
+    sb.from("equipment")
+      .select("equipment_name,equipment_number")
+      .eq("company_id", companyId)
+      .eq("is_active", true)
+      .order("equipment_number")
+  ]);
+
+  const errors = [
+    employeeResult.error,
+    customerResult.error,
+    itemResult.error,
+    materialResult.error,
+    equipmentResult.error
+  ].filter(Boolean);
+
+  if (errors.length) throw errors[0];
+
+  EMPLOYEES = [...new Set((employeeResult.data || [])
+    .map((row) => String(row.employee_name || "").trim())
+    .filter(Boolean))];
+
+  const customerRows = customerResult.data || [];
+  const customerMap = new Map(
+    customerRows.map((row) => [row.customer_system_id, row.customer_name])
+  );
+
+  CUSTOMERS = [...new Set(customerRows
+    .map((row) => String(row.customer_name || "").trim())
+    .filter(Boolean))];
+
+  MATERIALS = [...new Set((materialResult.data || [])
+    .map((row) => String(row.material_name || "").trim())
+    .filter(Boolean))];
+
+  EQUIPMENT_LIST = (equipmentResult.data || [])
+    .map((row) => ({
+      name:String(row.equipment_name || "").trim(),
+      no:String(row.equipment_number || "").trim()
+    }))
+    .filter((row) => row.name);
+
+  PRODUCT_DATA = {};
+  (itemResult.data || []).forEach((row) => {
+    const customerName = customerMap.get(row.customer_system_id);
+    const itemName = String(row.item_name || "").trim();
+    const itemNumber = String(row.item_number || "").trim();
+
+    if (!customerName || !itemName) return;
+    if (!PRODUCT_DATA[customerName]) PRODUCT_DATA[customerName] = {};
+    if (!PRODUCT_DATA[customerName][itemName]) {
+      PRODUCT_DATA[customerName][itemName] = [];
+    }
+    if (
+      itemNumber &&
+      !PRODUCT_DATA[customerName][itemName].includes(itemNumber)
+    ) {
+      PRODUCT_DATA[customerName][itemName].push(itemNumber);
+    }
+  });
+
+  applyDataToForm();
+  initQueryFilters();
+
+  // 기준정보를 불러오는 동안 사용자가 신규입력/초기화를 실행했다면
+  // 이전 고객사·품명·품번 선택값을 다시 살리지 않습니다.
+  if (selectionEpochAtStart === formSelectionEpoch) {
+    restoreMasterSelections(preservedSelections);
+  }
+
+  lastMasterRefreshAt = Date.now();
+
+  document.getElementById("source-label").textContent =
+    "🗄️ Supabase · " + (currentCompanyName || "로그인 회사") +
+    " | 작업자 " + EMPLOYEES.length + "명" +
+    " · 고객사 " + CUSTOMERS.length + "곳" +
+    " · 재질 " + MATERIALS.length + "종" +
+    " · 설비 " + EQUIPMENT_LIST.length + "개";
+}
+
+async function reloadMasterData() {
+  if (masterRefreshInProgress) return;
+
+  masterRefreshInProgress = true;
+  setLoading(true, "⏳ 기준정보를 새로 불러오는 중입니다...");
+
+  try {
+    await loadMasterData();
+    showToast("✅ 최신 고객사·품명·품번을 새로 불러왔습니다.");
+  } catch (error) {
+    alert("기준정보 조회 오류: " + dbErrorMessage(error));
+  } finally {
+    masterRefreshInProgress = false;
+    setLoading(false);
+  }
+}
+
+async function refreshMasterDataSilently() {
+  if (
+    !currentProfile ||
+    masterRefreshInProgress ||
+    document.hidden ||
+    Date.now() - lastMasterRefreshAt < 1500
+  ) {
+    return;
+  }
+
+  masterRefreshInProgress = true;
+
+  try {
+    await loadMasterData();
+  } catch (error) {
+    console.error("기준정보 자동 갱신 실패:", error);
+  } finally {
+    masterRefreshInProgress = false;
+  }
+}
+
+/* =========================================================
+   입력폼 드롭다운
+   ========================================================= */
+function closeDd() {
+  if (openDdId) {
+    document.getElementById(openDdId)?.classList.remove("open");
+    openDdId = null;
+  }
+}
+
+function toggleDd(ddId) {
+  const input = document.getElementById(ddId.replace("dd-", ""));
+  if (!input || input.disabled || input.classList.contains("disabled")) return;
+  if (openDdId === ddId) {
+    closeDd();
+    return;
+  }
+  closeDd();
+  document.getElementById(ddId)?.classList.add("open");
+  openDdId = ddId;
+}
+
+function buildList(ddId, items, onSelect) {
+  const list = document.getElementById(ddId);
+  if (!list) return;
+  list.innerHTML = "";
+
+  items.forEach((item) => {
+    const div = document.createElement("div");
+    div.className = "dd-item";
+    div.textContent = item;
+    div.onclick = (event) => {
+      event.stopPropagation();
+      onSelect(item);
+      closeDd();
+      formDirty = true;
+    };
+    list.appendChild(div);
+  });
+}
+
+function captureMasterSelections() {
+  return {
+    customer: val("customer"),
+    itemName: val("product-name"),
+    itemNumber: val("product-no"),
+    queryCustomer: val("q-customer"),
+    queryItemName: val("q-product"),
+    queryItemNumber: val("q-partno")
+  };
+}
+
+function buildItemNumberDropdown(customerName, itemName, selectedItemNumber = "") {
+  const itemNumberInput = document.getElementById("product-no");
+  const itemNumbers = [
+    ...new Set(((PRODUCT_DATA[customerName] || {})[itemName] || []))
+  ].sort((a, b) => a.localeCompare(b, "ko"));
+
+  itemNumberInput.value = "";
+  itemNumberInput.placeholder = itemNumbers.length ? "선택▾" : "등록된 품번 없음";
+  itemNumberInput.classList.toggle("disabled", itemNumbers.length === 0);
+
+  buildList("dd-product-no", itemNumbers, (itemNumber) => {
+    itemNumberInput.value = itemNumber;
+    setChecked("draw-yes", true);
+    setChecked("draw-no", false);
+  });
+
+  if (selectedItemNumber && itemNumbers.includes(selectedItemNumber)) {
+    itemNumberInput.value = selectedItemNumber;
+  }
+}
+
+function refreshInputItemDropdowns(
+  customerName,
+  selectedItemName = "",
+  selectedItemNumber = ""
+) {
+  const itemNameInput = document.getElementById("product-name");
+  const itemNumberInput = document.getElementById("product-no");
+  const customerItems = PRODUCT_DATA[customerName] || {};
+  const itemNames = Object.keys(customerItems)
+    .sort((a, b) => a.localeCompare(b, "ko"));
+
+  itemNameInput.value = "";
+  itemNumberInput.value = "";
+
+  if (!customerName) {
+    itemNameInput.placeholder = "고객사 먼저 선택";
+    itemNameInput.classList.add("disabled");
+    itemNumberInput.placeholder = "품명 먼저 선택";
+    itemNumberInput.classList.add("disabled");
+    buildList("dd-product-name", [], () => {});
+    buildList("dd-product-no", [], () => {});
+    return;
+  }
+
+  itemNameInput.placeholder = itemNames.length ? "선택▾" : "등록된 품명 없음";
+  itemNameInput.classList.toggle("disabled", itemNames.length === 0);
+
+  itemNumberInput.placeholder = "품명 먼저 선택";
+  itemNumberInput.classList.add("disabled");
+
+  buildList("dd-product-name", itemNames, (itemName) => {
+    itemNameInput.value = itemName;
+    buildItemNumberDropdown(customerName, itemName);
+  });
+
+  if (selectedItemName && itemNames.includes(selectedItemName)) {
+    itemNameInput.value = selectedItemName;
+    buildItemNumberDropdown(
+      customerName,
+      selectedItemName,
+      selectedItemNumber
+    );
+  } else {
+    buildList("dd-product-no", [], () => {});
+  }
+}
+
+function restoreMasterSelections(selections) {
+  const customerInput = document.getElementById("customer");
+  const customerName =
+    selections.customer && CUSTOMERS.includes(selections.customer)
+      ? selections.customer
+      : "";
+
+  customerInput.value = customerName;
+  refreshInputItemDropdowns(
+    customerName,
+    selections.itemName,
+    selections.itemNumber
+  );
+
+  const queryCustomer =
+    selections.queryCustomer && CUSTOMERS.includes(selections.queryCustomer)
+      ? selections.queryCustomer
+      : "";
+
+  document.getElementById("q-customer").value = queryCustomer;
+  document.getElementById("q-product").value = "";
+  document.getElementById("q-partno").value = "";
+
+  refreshQProductList(queryCustomer);
+
+  const availableItemNames = new Set();
+  if (queryCustomer && PRODUCT_DATA[queryCustomer]) {
+    Object.keys(PRODUCT_DATA[queryCustomer]).forEach((name) => {
+      availableItemNames.add(name);
+    });
+  } else {
+    Object.values(PRODUCT_DATA).forEach((items) => {
+      Object.keys(items || {}).forEach((name) => {
+        availableItemNames.add(name);
+      });
+    });
+  }
+
+  const queryItemName = availableItemNames.has(selections.queryItemName)
+    ? selections.queryItemName
+    : "";
+
+  document.getElementById("q-product").value = queryItemName;
+  refreshQPartNoList(queryCustomer, queryItemName);
+
+  const availableItemNumbers = new Set();
+  if (queryCustomer && PRODUCT_DATA[queryCustomer]) {
+    if (queryItemName) {
+      (PRODUCT_DATA[queryCustomer][queryItemName] || []).forEach((number) => {
+        availableItemNumbers.add(number);
+      });
+    } else {
+      Object.values(PRODUCT_DATA[queryCustomer]).forEach((numbers) => {
+        numbers.forEach((number) => availableItemNumbers.add(number));
+      });
+    }
+  } else {
+    Object.values(PRODUCT_DATA).forEach((items) => {
+      Object.entries(items || {}).forEach(([name, numbers]) => {
+        if (!queryItemName || name === queryItemName) {
+          numbers.forEach((number) => availableItemNumbers.add(number));
+        }
+      });
+    });
+  }
+
+  document.getElementById("q-partno").value =
+    availableItemNumbers.has(selections.queryItemNumber)
+      ? selections.queryItemNumber
+      : "";
+}
+
+function applyDataToForm() {
+  buildList("dd-worker", EMPLOYEES, (value) => {
+    document.getElementById("worker").value = value;
+  });
+
+  buildList("dd-material", MATERIALS, (value) => {
+    document.getElementById("material").value = value;
+  });
+
+  buildList("dd-equip-name", EQUIPMENT_LIST.map((row) => row.name), (value) => {
+    document.getElementById("equip-name").value = value;
+    const found = EQUIPMENT_LIST.find((row) => row.name === value);
+    document.getElementById("equip-no").value = found ? found.no : "";
+  });
+
+  buildList("dd-customer", CUSTOMERS, (customerName) => {
+    document.getElementById("customer").value = customerName;
+    refreshInputItemDropdowns(customerName);
+  });
+}
+
+
+/* =========================================================
+   조회조건 드롭다운
+   ========================================================= */
+function closeQf() {
+  if (openQfId) {
+    document.getElementById(openQfId)?.classList.remove("open");
+    openQfId = null;
+  }
+}
+
+function toggleQf(qfId) {
+  const input = document.getElementById(qfId.replace("qf-", ""));
+  if (!input || input.disabled || input.classList.contains("disabled")) return;
+  if (openQfId === qfId) {
+    closeQf();
+    return;
+  }
+  closeQf();
+  document.getElementById(qfId)?.classList.add("open");
+  openQfId = qfId;
+}
+
+function buildQfList(qfId, items, onSelect) {
+  const list = document.getElementById(qfId);
+  if (!list) return;
+  list.innerHTML = "";
+
+  const allDiv = document.createElement("div");
+  allDiv.className = "qf-item qf-empty";
+  allDiv.textContent = "전체 (선택 안 함)";
+  allDiv.onclick = (event) => {
+    event.stopPropagation();
+    onSelect("");
+    closeQf();
+  };
+  list.appendChild(allDiv);
+
+  items.forEach((item) => {
+    const div = document.createElement("div");
+    div.className = "qf-item";
+    div.textContent = item;
+    div.onclick = (event) => {
+      event.stopPropagation();
+      onSelect(item);
+      closeQf();
+    };
+    list.appendChild(div);
+  });
+}
+
+function initQueryFilters() {
+  buildQfList("qf-q-customer", CUSTOMERS, (customerName) => {
+    document.getElementById("q-customer").value = customerName;
+    document.getElementById("q-product").value = "";
+    document.getElementById("q-partno").value = "";
+    refreshQProductList(customerName);
+  });
+  refreshQProductList("");
+}
+
+function refreshQProductList(customerName) {
+  const names = new Set();
+
+  if (customerName && PRODUCT_DATA[customerName]) {
+    Object.keys(PRODUCT_DATA[customerName]).forEach((name) => names.add(name));
+  } else {
+    Object.values(PRODUCT_DATA).forEach((items) => {
+      Object.keys(items || {}).forEach((name) => names.add(name));
+    });
+  }
+
+  buildQfList("qf-q-product", [...names].sort(), (itemName) => {
+    document.getElementById("q-product").value = itemName;
+    document.getElementById("q-partno").value = "";
+    refreshQPartNoList(
+      document.getElementById("q-customer").value,
+      itemName
+    );
+  });
+
+  refreshQPartNoList(
+    customerName,
+    document.getElementById("q-product").value
+  );
+}
+
+function refreshQPartNoList(customerName, itemName) {
+  const numbers = new Set();
+
+  if (customerName && PRODUCT_DATA[customerName]) {
+    if (itemName) {
+      (PRODUCT_DATA[customerName][itemName] || [])
+        .forEach((number) => numbers.add(number));
+    } else {
+      Object.values(PRODUCT_DATA[customerName])
+        .forEach((list) => list.forEach((number) => numbers.add(number)));
+    }
+  } else {
+    Object.values(PRODUCT_DATA).forEach((items) => {
+      Object.entries(items || {}).forEach(([name, list]) => {
+        if (!itemName || name === itemName) {
+          list.forEach((number) => numbers.add(number));
+        }
+      });
+    });
+  }
+
+  buildQfList("qf-q-partno", [...numbers].sort(), (itemNumber) => {
+    document.getElementById("q-partno").value = itemNumber;
+  });
+}
+
+function resetQueryFilters() {
+  document.getElementById("query-date-input").value = "";
+  document.getElementById("q-customer").value = "";
+  document.getElementById("q-product").value = "";
+  document.getElementById("q-partno").value = "";
+  queryResults = [];
+  queryIndex = 0;
+  document.getElementById("query-result-msg").textContent = "";
+  document.getElementById("query-nav").style.display = "none";
+  document.getElementById("query-counter").textContent = "";
+  document.getElementById("prev-btn").disabled = true;
+  document.getElementById("next-btn").disabled = true;
+  refreshQProductList("");
+}
+
+/* =========================================================
+   작업일보 조회
+   ========================================================= */
+
+function getInspectionLinkParams() {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    source: params.get("from") || "",
+    productionSystemId: params.get("production_system_id") || "",
+    workDate: params.get("work_date") || "",
+    customer: params.get("customer") || "",
+    itemName: params.get("item_name") || "",
+    itemNumber: params.get("item_number") || ""
+  };
+}
+
+async function openLinkedInspectionWorksheet() {
+  const link = getInspectionLinkParams();
+  if (link.source !== "inspection-report") return false;
+
+  document.getElementById("query-date-input").value = link.workDate;
+  document.getElementById("q-customer").value = link.customer;
+  document.getElementById("q-product").value = link.itemName;
+  document.getElementById("q-partno").value = link.itemNumber;
+
+  const message = document.getElementById("query-result-msg");
+  message.style.color = "#1a3a5c";
+  message.textContent = "⏳ 검사성적서와 연결된 작업일보를 조회 중입니다...";
+
+  try {
+    let query = sb
+      .from(TABLE_NAME)
+      .select(SELECT_COLUMNS)
+      .eq("company_id", currentProfile.company_id)
+      .eq("is_active", true);
+
+    if (link.productionSystemId) {
+      query = query.eq("production_system_id", link.productionSystemId);
+    } else {
+      if (link.workDate) query = query.eq("work_date", link.workDate);
+      if (link.customer) query = query.eq("customer_name", link.customer);
+      if (link.itemName) query = query.eq("item_name", link.itemName);
+      if (link.itemNumber) query = query.eq("item_number", link.itemNumber);
+    }
+
+    const { data, error } = await query.limit(2);
+    if (error) throw error;
+
+    const rows = data || [];
+    if (rows.length !== 1) {
+      queryResults = [];
+      queryIndex = 0;
+      document.getElementById("query-nav").style.display = "none";
+      message.style.color = "#b91c1c";
+      message.textContent = rows.length === 0
+        ? "연결된 작업일보를 찾을 수 없습니다."
+        : "연결 조건에 해당하는 작업일보가 2건 이상입니다.";
+      showToast("⚠️ 연결된 작업일보를 정확히 찾지 못했습니다.");
+      return true;
+    }
+
+    queryResults = rows;
+    queryIndex = 0;
+    await loadRecordToForm(rows[0]);
+
+    document.getElementById("query-nav").style.display = "flex";
+    document.getElementById("query-counter").textContent = "1 / 1건";
+    document.getElementById("prev-btn").disabled = true;
+    document.getElementById("next-btn").disabled = true;
+
+    message.style.color = "#217346";
+    message.textContent = "✅ 검사성적서와 연결된 작업일보 1건을 불러왔습니다.";
+    showToast("✅ 작업일보 조회 완료");
+    return true;
+  } catch (error) {
+    console.error(error);
+    message.style.color = "#b91c1c";
+    message.textContent = "연결 작업일보 조회 실패: " + dbErrorMessage(error);
+    showToast("❌ 작업일보 조회 실패");
+    return true;
+  }
+}
+
+async function queryByDate() {
+  const dateValue = val("query-date-input");
+  const customerValue = val("q-customer");
+  const itemNameValue = val("q-product");
+  const itemNumberValue = val("q-partno");
+
+  if (!dateValue && !customerValue && !itemNameValue && !itemNumberValue) {
+    showToast("⚠️ 작업일·고객사·품명·품번 중 최소 1개를 입력하세요.");
+    return;
+  }
+
+  if (
+    formDirty &&
+    (mode === "new" || mode === "edit") &&
+    !confirm("저장하지 않은 입력 내용이 있습니다. 조회를 계속하시겠습니까?")
+  ) {
+    return;
+  }
+
+  const message = document.getElementById("query-result-msg");
+  message.style.color = "#888";
+  message.textContent = "⏳ Supabase 조회 중...";
+  document.getElementById("query-nav").style.display = "none";
+
+  try {
+    let query = sb
+      .from(TABLE_NAME)
+      .select(SELECT_COLUMNS)
+      .eq("company_id", currentProfile.company_id)
+      .eq("is_active", true);
+
+    if (dateValue) query = query.eq("work_date", dateValue);
+    if (customerValue) query = query.eq("customer_name", customerValue);
+    if (itemNameValue) query = query.eq("item_name", itemNameValue);
+    if (itemNumberValue) query = query.eq("item_number", itemNumberValue);
+
+    const { data, error } = await query
+      .order("work_date", { ascending:false, nullsFirst:false })
+      .order("customer_name", { ascending:true })
+      .order("item_name", { ascending:true })
+      .limit(500);
+
+    if (error) throw error;
+
+    queryResults = data || [];
+    queryIndex = 0;
+
+    if (!queryResults.length) {
+      clearFormValues();
+      message.style.color = "#c0392b";
+      message.textContent = "조회 결과 없음";
+      setMode("new");
+      await loadNextLotNo();
+      return;
+    }
+
+    const conditionSummary = [
+      dateValue ? "작업일:" + dateValue : "",
+      customerValue ? "고객사:" + customerValue : "",
+      itemNameValue ? "품명:" + itemNameValue : "",
+      itemNumberValue ? "품번:" + itemNumberValue : ""
+    ].filter(Boolean).join(" / ");
+
+    message.style.color = "#27ae60";
+    message.textContent =
+      queryResults.length + "건 조회됨" +
+      (conditionSummary ? " (" + conditionSummary + ")" : "");
+
+    document.getElementById("query-nav").style.display = "flex";
+    updateQueryNav();
+    await loadRecordToForm(queryResults[0]);
+  } catch (error) {
+    console.error(error);
+    message.style.color = "#c0392b";
+    message.textContent = "❌ 조회 오류: " + dbErrorMessage(error);
+  }
+}
+
+function updateQueryNav() {
+  const total = queryResults.length;
+  document.getElementById("query-counter").textContent =
+    (queryIndex + 1) + " / " + total + "건";
+  document.getElementById("prev-btn").disabled = queryIndex <= 0;
+  document.getElementById("next-btn").disabled = queryIndex >= total - 1;
+}
+
+async function navigateRecord(direction) {
+  const nextIndex = queryIndex + direction;
+  if (nextIndex < 0 || nextIndex >= queryResults.length) return;
+  queryIndex = nextIndex;
+  updateQueryNav();
+  await loadRecordToForm(queryResults[queryIndex]);
+}
+
+/* =========================================================
+   조회 결과를 작업일보 폼에 표시
+   ========================================================= */
+async function loadRecordToForm(record) {
+  clearFormValues();
+
+  selectedRecordId = record.production_system_id;
+
+  setValue("work-date", record.work_date);
+  setValue("worker", record.worker_name);
+  setValue("customer", record.customer_name);
+  setValue("product-name", record.item_name);
+  setValue("product-no", record.item_number);
+
+  if (record.item_name) {
+    document.getElementById("product-name").classList.remove("disabled");
+  }
+  if (record.item_number) {
+    document.getElementById("product-no").classList.remove("disabled");
+  }
+
+  setChoice("draw-yes","draw-no",record.drawing_status,"유","무");
+  setValue("material", record.material_name);
+  setChoice("mat-ok","mat-bad",record.material_condition,"양호","불량");
+  setValue("equip-name", record.equipment_name);
+  setValue("equip-no", record.equipment_number);
+  setChoice("equip-ok","equip-bad",record.equipment_condition,"양호","이상");
+
+  setValue("plan-qty", record.planned_quantity);
+  setValue("input-qty", record.input_quantity);
+  setValue("bad-qty", record.defect_quantity);
+  updateGoodQuantity();
+  setValue("rework-qty", record.rework_quantity);
+  setValue("op-time", record.operation_hours);
+  updateDetailButtonTitles();
+  setValue("non-op-time", record.downtime_hours);
+  setChoice("temper-do","temper-skip",record.tempering_work,"실시","미실시");
+  setChoice("correct-do","correct-skip",record.straightening_work,"실시","미실시");
+
+  setValue("volt-set", record.voltage_v);
+  setValue("amp-set", record.current_a);
+  setValue("kw-set", record.output_kw);
+  setValue("khz-set", record.frequency_khz);
+  setValue("heat-time", record.heating_time_sec);
+  setValue("move-speed", record.moving_speed_mm_sec);
+  setValue("coil-gap", record.coil_product_gap_mm);
+  setValue("rpm", record.rotation_rpm);
+  setValue("cool-bar", record.cooling_water_pressure_bar);
+  setValue("cool-temp", record.cooling_water_temperature_c);
+  setValue("cool-time", record.cooling_time_sec);
+  setValue("lot-no", record.lot_no);
+  setValue("temper-temp", record.tempering_temperature_c);
+  setValue("temper-time", record.tempering_time_hr);
+  setValue("temper-hard", record.tempering_hardness_hrc);
+  setValue("correct-val", record.straightening_value_mm);
+  // 신규 표면경도 P01~P08 ← DB p1~p8
+  setValue("surface-hardness-p01", record.p1);
+  setValue("surface-hardness-p02", record.p2);
+  setValue("surface-hardness-p03", record.p3);
+  setValue("surface-hardness-p04", record.p4);
+  setValue("surface-hardness-p05", record.p5);
+  setValue("surface-hardness-p06", record.p6);
+  setValue("surface-hardness-p07", record.p7);
+  setValue("surface-hardness-p08", record.p8);
+
+  // 신규 심부경도 P01~P08 ← DB core_hardness_p1~p8
+  setValue("core-hardness-p01", record.core_hardness_p1);
+  setValue("core-hardness-p02", record.core_hardness_p2);
+  setValue("core-hardness-p03", record.core_hardness_p3);
+  setValue("core-hardness-p04", record.core_hardness_p4);
+  setValue("core-hardness-p05", record.core_hardness_p5);
+  setValue("core-hardness-p06", record.core_hardness_p6);
+  setValue("core-hardness-p07", record.core_hardness_p7);
+  setValue("core-hardness-p08", record.core_hardness_p8);
+
+  // 작업일보 경화깊이 P1~P3 ← DB hardening_depth_p1~p3
+  // 이 값은 검사성적서 경화깊이 P01~P03에서 사용하는 동일 DB 값입니다.
+  setValue("hardening-depth-p1", record.hardening_depth_p1);
+  setValue("hardening-depth-p2", record.hardening_depth_p2);
+  setValue("hardening-depth-p3", record.hardening_depth_p3);
+
+  // 도면경화깊이(mm) 및 교정시간은 기존 연결 유지
+  setValue("surface-hard", record.hardening_depth);
+
+  // 도면심부경도(hv) 관리기준 ← DB core_hardness_standard
+  // 검사성적서의 심부경도 관리기준(규격) f-std3와 동일한 DB 값을 사용합니다.
+  setValue("core-hardness-standard", record.core_hardness_standard);
+
+  setValue("correction-time-hr", record.correction_time_hr);
+  restoreReserveParameterMarkers();
+
+  setValue("coil-no", record.coil_number);
+  setChoice("wash-done","wash-skip",record.coil_cleaning,"완료","미시행");
+  setChoice(
+    "deform-no","deform-yes",
+    record.deformation_spark_mark,"이상없음","이상있음"
+  );
+  setValue("cool-conc", record.cooling_water_concentration_pct);
+  setChoice(
+    "water-ok","water-rep",
+    record.cooling_water_contamination,"양호","요교체"
+  );
+  setChoice("sensor-ok","sensor-bad",record.sensor_status,"정상","이상");
+  setValue("sensor-detail", record.sensor_abnormal_detail);
+
+  setValue("non-type1", record.downtime_type);
+  setValue("non-hr1", record.downtime_hr);
+  setValue("part-rep1", record.part_replacement);
+  setValue("spare1", record.spare_part);
+  setValue("action1", record.action_notes);
+
+  setValue("inspect-date", record.receiving_date);
+  setValue("insp-qty", record.receiving_quantity);
+  setChoice(
+    "insp-outer-ok","insp-outer-bad",
+    record.receiving_appearance,"양호","불량"
+  );
+  setChoice(
+    "insp-draw-ok","insp-draw-no",
+    record.receiving_drawing,"확인","미확인"
+  );
+  setChoice(
+    "qt-do","qt-skip",
+    record.receiving_heat_treatment_qt,"실시","미실시"
+  );
+  setValue("tag-date", record.shipping_date);
+  setValue("tag-qty", record.shipping_quantity);
+  setChecked(
+    "trade-write",
+    String(record.rust_prevention_work || "") === "발청작업"
+  );
+  setChoice(
+    "insp-result-ok","insp-result-bad",
+    record.inspection_result,"양호","불량"
+  );
+  setValue("special-note", record.special_notes);
+
+  let detailLoadFailed = false;
+  try {
+    await loadDetailRecords(record.production_system_id);
+  } catch (error) {
+    detailLoadFailed = true;
+    console.error("상세 데이터 조회 오류:", error);
+    showWarning("작업일보는 불러왔지만 상세 데이터 조회에 실패했습니다: " + dbErrorMessage(error), "error");
+  }
+
+  formDirty = false;
+  setMode("view");
+  if (!detailLoadFailed) clearWarning();
+  showToast("✅ 작업일보를 불러왔습니다.");
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+
+
+
+/* =========================================================
+   작업시간·불량·비가동 상세 팝업 및 상세 테이블 연동
+   ========================================================= */
+function makeEmptyDefectDetails() {
+  return DEFECT_TYPES.map((type) => ({
+    defect_type:type,
+    defect_quantity:0,
+    remarks:""
+  }));
+}
+
+function makeEmptyDowntimeDetails() {
+  return DOWNTIME_TYPES.map((type) => ({
+    downtime_type:type,
+    downtime_minutes:0,
+    action_notes:"",
+    part_replacement:"",
+    spare_part:"",
+    remarks:""
+  }));
+}
+
+function resetDetailState() {
+  workTimeDetails = [];
+  defectDetails = makeEmptyDefectDetails();
+  downtimeDetails = makeEmptyDowntimeDetails();
+  tempWorkTimeDetails = [];
+  tempDefectDetails = [];
+  tempDowntimeDetails = [];
+  updateDetailButtonTitles();
+}
+
+function deepCopy(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function nonNegativeInteger(value) {
+  const text = String(value ?? "").trim();
+  if (text === "") return 0;
+  const number = Number(text);
+  return Number.isInteger(number) && number >= 0 ? number : NaN;
+}
+
+function timeToMinutes(value) {
+  if (!value || !/^\d{2}:\d{2}$/.test(value)) return null;
+  const [hours, minutes] = value.split(":").map(Number);
+  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function calculateLunchOverlapMinutes(start, end) {
+  let overlap = 0;
+  // 당일 및 다음 날의 12:00~13:00과 겹치는 시간만 자동 제외합니다.
+  for (let day = 0; day <= 1; day += 1) {
+    const lunchStart = day * 24 * 60 + 12 * 60;
+    const lunchEnd = day * 24 * 60 + 13 * 60;
+    overlap += Math.max(0, Math.min(end, lunchEnd) - Math.max(start, lunchStart));
+  }
+  return overlap;
+}
+
+function calculateWorkMinutes(startTime, endTime) {
+  const start = timeToMinutes(startTime);
+  let end = timeToMinutes(endTime);
+  if (start === null || end === null || end === start) return 0;
+  if (end < start) end += 24 * 60;
+
+  const lunchMinutes = calculateLunchOverlapMinutes(start, end);
+  return Math.max(0, end - start - lunchMinutes);
+}
+
+function inferShiftType(startTime) {
+  const start = timeToMinutes(startTime);
+  if (start === null) return "주간";
+  return start >= 6 * 60 && start < 18 * 60 ? "주간" : "야간";
+}
+
+function inferMainShift(rows = workTimeDetails) {
+  let dayMinutes = 0;
+  let nightMinutes = 0;
+  rows.forEach((row) => {
+    if (inferShiftType(row.start_time) === "야간") {
+      nightMinutes += Number(row.work_minutes) || 0;
+    } else {
+      dayMinutes += Number(row.work_minutes) || 0;
+    }
+  });
+  if (!dayMinutes && !nightMinutes) return null;
+  return nightMinutes > dayMinutes ? "야간" : "주간";
+}
+
+function formatMinutes(totalMinutes) {
+  const total = Math.max(0, Number(totalMinutes) || 0);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (hours && minutes) return hours + "시간 " + minutes + "분";
+  if (hours) return hours + "시간";
+  return minutes + "분";
+}
+
+function hoursValueFromMinutes(totalMinutes) {
+  return Number(((Number(totalMinutes) || 0) / 60).toFixed(4));
+}
+
+function getWorkTimeTotalMinutes(rows = workTimeDetails) {
+  return rows.reduce((sum, row) => sum + (Number(row.work_minutes) || 0), 0);
+}
+
+function getDefectTotal(rows = defectDetails) {
+  return rows.reduce((sum, row) => sum + (Number(row.defect_quantity) || 0), 0);
+}
+
+function getDowntimeTotalMinutes(rows = downtimeDetails) {
+  return rows.reduce((sum, row) => sum + (Number(row.downtime_minutes) || 0), 0);
+}
+
+function updateDetailButtonTitles() {
+  const workButton = document.getElementById("work-time-btn");
+  const defectButton = document.getElementById("defect-detail-btn");
+  const downtimeButton = document.getElementById("downtime-detail-btn");
+
+  if (workButton) {
+    workButton.title = "등록 " + workTimeDetails.length + "건 · " + formatMinutes(getWorkTimeTotalMinutes());
+  }
+  const workSummary = document.getElementById("work-time-summary");
+  if (workSummary) {
+    const detailMinutes = getWorkTimeTotalMinutes();
+    const operationHours = Number(val("op-time") || 0);
+    const fallbackMinutes = Number.isFinite(operationHours) ? Math.round(operationHours * 60) : 0;
+    workSummary.textContent = formatMinutes(detailMinutes || fallbackMinutes);
+  }
+  if (defectButton) {
+    const count = defectDetails.filter((row) => Number(row.defect_quantity) > 0).length;
+    defectButton.title = "등록 " + count + "유형 · 합계 " + getDefectTotal();
+  }
+  if (downtimeButton) {
+    const count = downtimeDetails.filter((row) => Number(row.downtime_minutes) > 0).length;
+    downtimeButton.title = "등록 " + count + "유형 · " + formatMinutes(getDowntimeTotalMinutes());
+  }
+}
+
+function setDetailModalEditable(modalId, editable) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+
+  modal.querySelectorAll("input, select, textarea").forEach((element) => {
+    element.disabled = !editable;
+  });
+  modal.querySelectorAll("[data-edit-only]").forEach((element) => {
+    element.disabled = !editable;
+  });
+  modal.querySelectorAll(".detail-row-delete").forEach((element) => {
+    element.disabled = !editable;
+  });
+
+  const noteId =
+    modalId === "work-time-modal" ? "work-time-readonly-note" :
+    modalId === "defect-modal" ? "defect-readonly-note" :
+    "downtime-readonly-note";
+  document.getElementById(noteId)?.classList.toggle("show", !editable);
+}
+
+function openDetailModal(modalId) {
+  document.getElementById(modalId)?.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closeDetailModal(modalId) {
+  document.getElementById(modalId)?.classList.remove("open");
+  if (!document.querySelector(".detail-modal-overlay.open")) {
+    document.body.style.overflow = "";
+  }
+}
+
+function closeAllDetailModals() {
+  document.querySelectorAll(".detail-modal-overlay.open").forEach((modal) => {
+    modal.classList.remove("open");
+  });
+  document.body.style.overflow = "";
+}
+
+function closeModalByBackdrop(event, modalId) {
+  if (event.target?.id === modalId) closeDetailModal(modalId);
+}
+
+function openWorkTimeModal() {
+  tempWorkTimeDetails = deepCopy(workTimeDetails).map((row, index) => ({
+    sequence_no:index + 1,
+    shift_type:inferShiftType(String(row.start_time || "").slice(0,5)),
+    start_time:String(row.start_time || "").slice(0,5),
+    end_time:String(row.end_time || "").slice(0,5),
+    break_minutes:0,
+    work_minutes:calculateWorkMinutes(
+      String(row.start_time || "").slice(0,5),
+      String(row.end_time || "").slice(0,5)
+    ),
+    remarks:""
+  }));
+
+  if (!tempWorkTimeDetails.length && (mode === "new" || mode === "edit")) {
+    tempWorkTimeDetails.push({
+      sequence_no:1,
+      shift_type:"주간",
+      start_time:"",
+      end_time:"",
+      break_minutes:0,
+      work_minutes:0,
+      remarks:""
+    });
+  }
+  renderWorkTimeRows();
+  setDetailModalEditable("work-time-modal", mode === "new" || mode === "edit");
+  openDetailModal("work-time-modal");
+}
+
+function renderWorkTimeRows() {
+  const body = document.getElementById("work-time-detail-body");
+  body.innerHTML = "";
+
+  tempWorkTimeDetails.forEach((row, index) => {
+    row.work_minutes = calculateWorkMinutes(row.start_time, row.end_time);
+    row.shift_type = inferShiftType(row.start_time);
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="text-align:center;font-weight:700">${index + 1}</td>
+      <td>
+        <input type="text" id="work-start-${index}" class="time-direct-input"
+          inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08:00"
+          value="${escapeHtml(row.start_time || "")}"
+          oninput="handleDirectTimeInput(${index}, 'start', this)"
+          onblur="finalizeDirectTimeInput(${index}, 'start', this)">
+      </td>
+      <td class="work-time-separator">~</td>
+      <td>
+        <input type="text" id="work-end-${index}" class="time-direct-input"
+          inputmode="numeric" maxlength="5" autocomplete="off" placeholder="17:00"
+          value="${escapeHtml(row.end_time || "")}"
+          oninput="handleDirectTimeInput(${index}, 'end', this)"
+          onblur="finalizeDirectTimeInput(${index}, 'end', this)">
+      </td>
+      <td><div id="work-minutes-${index}" class="work-time-auto-value">${formatMinutes(row.work_minutes)}</div></td>
+      <td style="text-align:center"><button type="button" class="detail-row-delete" onclick="removeWorkTimeRow(${index})">삭제</button></td>
+    `;
+    body.appendChild(tr);
+  });
+
+  if (!tempWorkTimeDetails.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = '<td colspan="6" style="text-align:center;color:#777;padding:18px">등록된 작업시간이 없습니다.</td>';
+    body.appendChild(tr);
+  }
+
+  updateWorkTimeModalTotal();
+  setDetailModalEditable("work-time-modal", mode === "new" || mode === "edit");
+}
+
+function normalizeDirectTimeText(value) {
+  const digits = String(value || "").replace(/\D/g, "").slice(0, 4);
+  if (!digits) return "";
+  if (digits.length <= 2) return digits;
+  return digits.slice(0, 2) + ":" + digits.slice(2);
+}
+
+function isValidTimeText(value) {
+  if (!/^\d{2}:\d{2}$/.test(value)) return false;
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59;
+}
+
+function handleDirectTimeInput(index, field, input) {
+  const row = tempWorkTimeDetails[index];
+  if (!row) return;
+
+  input.value = normalizeDirectTimeText(input.value);
+  const normalized = isValidTimeText(input.value) ? input.value : "";
+  if (field === "start") row.start_time = normalized;
+  else row.end_time = normalized;
+
+  row.shift_type = inferShiftType(row.start_time);
+  row.break_minutes = 0;
+  row.remarks = "";
+  row.work_minutes = calculateWorkMinutes(row.start_time, row.end_time);
+
+  const workValue = document.getElementById(`work-minutes-${index}`);
+  if (workValue) workValue.textContent = formatMinutes(row.work_minutes);
+  updateWorkTimeModalTotal();
+}
+
+function finalizeDirectTimeInput(index, field, input) {
+  const rawDigits = String(input.value || "").replace(/\D/g, "");
+  if (!rawDigits) {
+    handleDirectTimeInput(index, field, input);
+    return;
+  }
+
+  if (rawDigits.length !== 4) {
+    showToast("⚠️ 시간을 숫자 4자리로 입력해 주세요. 예: 0800");
+    input.value = "";
+    handleDirectTimeInput(index, field, input);
+    return;
+  }
+
+  const normalized = rawDigits.slice(0, 2) + ":" + rawDigits.slice(2);
+  if (!isValidTimeText(normalized)) {
+    showToast("⚠️ 올바른 시간을 입력해 주세요. 시간 00~23, 분 00~59");
+    input.value = "";
+    handleDirectTimeInput(index, field, input);
+    return;
+  }
+
+  input.value = normalized;
+  handleDirectTimeInput(index, field, input);
+}
+
+function syncWorkTimeRowsFromDom() {
+  tempWorkTimeDetails.forEach((row) => {
+    row.shift_type = inferShiftType(row.start_time);
+    row.break_minutes = 0;
+    row.remarks = "";
+    row.work_minutes = calculateWorkMinutes(row.start_time, row.end_time);
+  });
+}
+
+function updateTempWorkRow(index) {
+  const row = tempWorkTimeDetails[index];
+  if (!row) return;
+  row.shift_type = inferShiftType(row.start_time);
+  row.break_minutes = 0;
+  row.remarks = "";
+  row.work_minutes = calculateWorkMinutes(row.start_time, row.end_time);
+  renderWorkTimeRows();
+}
+
+function updateWorkTimeModalTotal() {
+  document.getElementById("work-time-modal-total").textContent =
+    formatMinutes(getWorkTimeTotalMinutes(tempWorkTimeDetails));
+}
+
+function addWorkTimeRow() {
+  if (mode !== "new" && mode !== "edit") return;
+  syncWorkTimeRowsFromDom();
+  tempWorkTimeDetails.push({
+    sequence_no:tempWorkTimeDetails.length + 1,
+    shift_type:"주간",
+    start_time:"",
+    end_time:"",
+    break_minutes:0,
+    work_minutes:0,
+    remarks:""
+  });
+  renderWorkTimeRows();
+}
+
+function removeWorkTimeRow(index) {
+  if (mode !== "new" && mode !== "edit") return;
+  tempWorkTimeDetails.splice(index, 1);
+  renderWorkTimeRows();
+  showToast("✅ 작업시간 행을 삭제했습니다.");
+}
+
+function applyWorkTimeModal() {
+  if (mode !== "new" && mode !== "edit") return;
+  syncWorkTimeRowsFromDom();
+
+  const enteredRows = tempWorkTimeDetails.filter((row) => row.start_time || row.end_time);
+  const errors = [];
+
+  enteredRows.forEach((row, index) => {
+    if (!row.start_time || !row.end_time) {
+      errors.push((index + 1) + "번 행의 시작시간과 종료시간을 모두 입력해 주세요.");
+    } else if (row.work_minutes <= 0) {
+      errors.push((index + 1) + "번 행의 작업시간이 0분입니다.");
+    }
+  });
+
+  if (errors.length) {
+    alert("[작업시간 확인]\n\n" + errors.join("\n"));
+    return;
+  }
+
+  workTimeDetails = enteredRows.map((row, index) => ({
+    sequence_no:index + 1,
+    shift_type:inferShiftType(row.start_time),
+    start_time:row.start_time,
+    end_time:row.end_time,
+    break_minutes:0,
+    work_minutes:calculateWorkMinutes(row.start_time, row.end_time),
+    remarks:""
+  }));
+
+  const totalMinutes = getWorkTimeTotalMinutes();
+  setValue("op-time", hoursValueFromMinutes(totalMinutes));
+
+  formDirty = true;
+  updateDetailButtonTitles();
+  closeDetailModal("work-time-modal");
+  showToast("✅ 작업시간이 자동 계산되어 가동시간에 반영되었습니다.");
+}
+
+function openDefectModal() {
+  tempDefectDetails = deepCopy(defectDetails);
+  renderDefectRows();
+  setDetailModalEditable("defect-modal", mode === "new" || mode === "edit");
+  openDetailModal("defect-modal");
+}
+
+function renderDefectRows() {
+  const body = document.getElementById("defect-detail-body");
+  body.innerHTML = "";
+
+  tempDefectDetails.forEach((row, index) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="text-align:center;font-weight:700">${escapeHtml(row.defect_type)}</td>
+      <td><input type="number" id="defect-qty-${index}" min="0" step="1" value="${Number(row.defect_quantity) || 0}" oninput="updateDefectModalTotal()"></td>
+      <td><input type="text" id="defect-remarks-${index}" value="${escapeHtml(row.remarks || "")}"></td>
+    `;
+    body.appendChild(tr);
+  });
+
+  updateDefectModalTotal();
+  setDetailModalEditable("defect-modal", mode === "new" || mode === "edit");
+}
+
+function syncDefectRowsFromDom() {
+  tempDefectDetails.forEach((row, index) => {
+    row.defect_quantity = Number(document.getElementById(`defect-qty-${index}`).value || 0);
+    row.remarks = document.getElementById(`defect-remarks-${index}`).value.trim();
+  });
+}
+
+function updateDefectModalTotal() {
+  let total = 0;
+  tempDefectDetails.forEach((row, index) => {
+    const input = document.getElementById(`defect-qty-${index}`);
+    total += Number(input?.value || 0);
+  });
+  document.getElementById("defect-modal-total").textContent = String(total);
+}
+
+function applyDefectModal() {
+  if (mode !== "new" && mode !== "edit") return;
+  const errors = [];
+
+  tempDefectDetails.forEach((row, index) => {
+    const quantity = nonNegativeInteger(document.getElementById(`defect-qty-${index}`).value);
+    if (Number.isNaN(quantity)) {
+      errors.push(row.defect_type + " 수량은 0 이상의 정수로 입력해 주세요.");
+    } else {
+      row.defect_quantity = quantity;
+    }
+    row.remarks = document.getElementById(`defect-remarks-${index}`).value.trim();
+  });
+
+  if (errors.length) {
+    alert("[불량수량 확인]\n\n" + errors.join("\n"));
+    return;
+  }
+
+  defectDetails = deepCopy(tempDefectDetails);
+  setValue("bad-qty", getDefectTotal());
+  updateGoodQuantity();
+  formDirty = true;
+  updateDetailButtonTitles();
+  closeDetailModal("defect-modal");
+  showToast("✅ 유형별 합계가 불량수량에 반영되었습니다.");
+}
+
+function openDowntimeModal() {
+  tempDowntimeDetails = deepCopy(downtimeDetails);
+  renderDowntimeRows();
+  setDetailModalEditable("downtime-modal", mode === "new" || mode === "edit");
+  openDetailModal("downtime-modal");
+}
+
+function renderDowntimeRows() {
+  const body = document.getElementById("downtime-detail-body");
+  body.innerHTML = "";
+
+  tempDowntimeDetails.forEach((row, index) => {
+    const totalMinutes = Number(row.downtime_minutes) || 0;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="text-align:center;font-weight:700">${escapeHtml(row.downtime_type)}</td>
+      <td><input type="number" id="down-hour-${index}" min="0" step="1" value="${hours}" oninput="updateDowntimeModalTotal()"></td>
+      <td><input type="number" id="down-minute-${index}" min="0" max="59" step="1" value="${minutes}" oninput="updateDowntimeModalTotal()"></td>
+      <td><input type="text" id="down-action-${index}" value="${escapeHtml(row.action_notes || "")}"></td>
+    `;
+    body.appendChild(tr);
+  });
+
+  updateDowntimeModalTotal();
+  setDetailModalEditable("downtime-modal", mode === "new" || mode === "edit");
+}
+
+function updateDowntimeModalTotal() {
+  let total = 0;
+  tempDowntimeDetails.forEach((row, index) => {
+    const hours = Number(document.getElementById(`down-hour-${index}`)?.value || 0);
+    const minutes = Number(document.getElementById(`down-minute-${index}`)?.value || 0);
+    total += Math.max(0, hours) * 60 + Math.max(0, minutes);
+  });
+  document.getElementById("downtime-modal-total").textContent = formatMinutes(total);
+}
+
+function applyDowntimeModal() {
+  if (mode !== "new" && mode !== "edit") return;
+  const errors = [];
+
+  tempDowntimeDetails.forEach((row, index) => {
+    const hours = nonNegativeInteger(document.getElementById(`down-hour-${index}`).value);
+    const minutes = nonNegativeInteger(document.getElementById(`down-minute-${index}`).value);
+
+    if (Number.isNaN(hours)) {
+      errors.push(row.downtime_type + " 시간은 0 이상의 정수로 입력해 주세요.");
+    }
+    if (Number.isNaN(minutes) || minutes > 59) {
+      errors.push(row.downtime_type + " 분은 0~59 사이의 정수로 입력해 주세요.");
+    }
+
+    if (!Number.isNaN(hours) && !Number.isNaN(minutes) && minutes <= 59) {
+      row.downtime_minutes = hours * 60 + minutes;
+    }
+    row.action_notes = document.getElementById(`down-action-${index}`).value.trim();
+  });
+
+  if (errors.length) {
+    alert("[비가동시간 확인]\n\n" + errors.join("\n"));
+    return;
+  }
+
+  downtimeDetails = deepCopy(tempDowntimeDetails);
+  setValue("non-op-time", hoursValueFromMinutes(getDowntimeTotalMinutes()));
+  formDirty = true;
+  updateDetailButtonTitles();
+  closeDetailModal("downtime-modal");
+  showToast("✅ 유형별 합계가 비가동시간에 반영되었습니다.");
+}
+
+async function loadDetailRecords(productionSystemId) {
+  if (!productionSystemId || !currentProfile) {
+    resetDetailState();
+    return;
+  }
+
+  const companyId = currentProfile.company_id;
+  const [workResult, defectResult, downtimeResult] = await Promise.all([
+    sb.from("production_work_time_details")
+      .select("sequence_no,shift_type,start_time,end_time,break_minutes,work_minutes,remarks")
+      .eq("company_id", companyId)
+      .eq("production_system_id", productionSystemId)
+      .eq("is_active", true)
+      .order("sequence_no", { ascending:true }),
+
+    sb.from("production_defect_details")
+      .select("defect_type,defect_quantity,remarks")
+      .eq("company_id", companyId)
+      .eq("production_system_id", productionSystemId)
+      .eq("is_active", true),
+
+    sb.from("production_downtime_details")
+      .select("downtime_type,downtime_minutes,action_notes,part_replacement,spare_part,remarks")
+      .eq("company_id", companyId)
+      .eq("production_system_id", productionSystemId)
+      .eq("is_active", true)
+  ]);
+
+  const firstError = workResult.error || defectResult.error || downtimeResult.error;
+  if (firstError) throw firstError;
+
+  workTimeDetails = (workResult.data || []).map((row) => {
+    const startTime = String(row.start_time || "").slice(0,5);
+    const endTime = String(row.end_time || "").slice(0,5);
+    return {
+      sequence_no:Number(row.sequence_no),
+      shift_type:inferShiftType(startTime),
+      start_time:startTime,
+      end_time:endTime,
+      break_minutes:0,
+      work_minutes:calculateWorkMinutes(startTime, endTime),
+      remarks:row.remarks || ""
+    };
+  });
+
+  const defectMap = new Map((defectResult.data || []).map((row) => [row.defect_type, row]));
+  defectDetails = DEFECT_TYPES.map((type) => {
+    const row = defectMap.get(type);
+    return {
+      defect_type:type,
+      defect_quantity:Number(row?.defect_quantity) || 0,
+      remarks:row?.remarks || ""
+    };
+  });
+
+  const downtimeMap = new Map((downtimeResult.data || []).map((row) => [row.downtime_type, row]));
+  downtimeDetails = DOWNTIME_TYPES.map((type) => {
+    const row = downtimeMap.get(type);
+    return {
+      downtime_type:type,
+      downtime_minutes:Number(row?.downtime_minutes) || 0,
+      action_notes:row?.action_notes || "",
+      part_replacement:row?.part_replacement || "",
+      spare_part:row?.spare_part || "",
+      remarks:row?.remarks || ""
+    };
+  });
+
+  if ((workResult.data || []).length) {
+    setValue("op-time", hoursValueFromMinutes(getWorkTimeTotalMinutes()));
+  }
+  if ((defectResult.data || []).length) {
+    setValue("bad-qty", getDefectTotal());
+    updateGoodQuantity();
+  }
+  if ((downtimeResult.data || []).length) {
+    setValue("non-op-time", hoursValueFromMinutes(getDowntimeTotalMinutes()));
+  }
+
+  updateDetailButtonTitles();
+}
+
+async function replaceDetailRows(tableName, productionSystemId, rows, label) {
+  const companyId = currentProfile.company_id;
+  const deleteResult = await sb
+    .from(tableName)
+    .delete()
+    .eq("production_system_id", productionSystemId)
+    .eq("company_id", companyId);
+
+  if (deleteResult.error) {
+    throw new Error(label + " 기존 데이터 정리 실패: " + dbErrorMessage(deleteResult.error));
+  }
+
+  if (!rows.length) return;
+
+  const insertResult = await sb.from(tableName).insert(rows);
+  if (insertResult.error) {
+    throw new Error(label + " 저장 실패: " + dbErrorMessage(insertResult.error));
+  }
+}
+
+async function saveDetailRecords(productionSystemId) {
+  const companyId = currentProfile.company_id;
+
+  const workRows = workTimeDetails
+    .filter((row) => Number(row.work_minutes) > 0)
+    .map((row, index) => ({
+      company_id:companyId,
+      production_system_id:productionSystemId,
+      sequence_no:index + 1,
+      shift_type:inferShiftType(row.start_time),
+      start_time:row.start_time,
+      end_time:row.end_time,
+      break_minutes:0,
+      work_minutes:Number(row.work_minutes),
+      remarks:row.remarks || null,
+      is_active:true
+    }));
+
+  const defectRows = defectDetails
+    .filter((row) => Number(row.defect_quantity) > 0)
+    .map((row) => ({
+      company_id:companyId,
+      production_system_id:productionSystemId,
+      defect_type:row.defect_type,
+      defect_quantity:Number(row.defect_quantity),
+      remarks:row.remarks || null,
+      is_active:true
+    }));
+
+  const downtimeRows = downtimeDetails
+    .filter((row) => Number(row.downtime_minutes) > 0)
+    .map((row) => ({
+      company_id:companyId,
+      production_system_id:productionSystemId,
+      downtime_type:row.downtime_type,
+      downtime_minutes:Number(row.downtime_minutes),
+      action_notes:row.action_notes || null,
+      part_replacement:row.part_replacement || null,
+      spare_part:row.spare_part || null,
+      remarks:row.remarks || null,
+      is_active:true
+    }));
+
+  await replaceDetailRows(
+    "production_work_time_details",
+    productionSystemId,
+    workRows,
+    "작업시간 상세"
+  );
+  await replaceDetailRows(
+    "production_defect_details",
+    productionSystemId,
+    defectRows,
+    "불량 상세"
+  );
+  await replaceDetailRows(
+    "production_downtime_details",
+    productionSystemId,
+    downtimeRows,
+    "비가동 상세"
+  );
+}
+
+
+/* =========================================================
+   정확한 수치 검증
+   ========================================================= */
+const TEXT_NUMERIC_FIELDS = [
+  ["volt-set","전압"],
+  ["amp-set","전류"],
+  ["kw-set","출력"],
+  ["khz-set","주파수"],
+  ["heat-time","가열시간"],
+  ["coil-gap","코일-제품간격"],
+  ["rpm","회전수"],
+  ["cool-bar","냉각수압력"],
+  ["cool-temp","냉각수온도"],
+  ["cool-time","냉각시간"],
+  ["temper-temp","템퍼링온도"],
+  ["temper-time","템퍼링시간"],
+  ["correct-val","교정값"],
+  ["correction-time-hr","교정시간"],
+  ["hardening-depth-p1","경화깊이 P01"],
+  ["hardening-depth-p2","경화깊이 P02"],
+  ["hardening-depth-p3","경화깊이 P03"],
+  ["cool-conc","냉각수농도"],
+  ["non-hr1","비가동 상세시간"],
+  ["surface-hardness-p01","표면경도 P01"],
+  ["surface-hardness-p02","표면경도 P02"],
+  ["surface-hardness-p03","표면경도 P03"],
+  ["surface-hardness-p04","표면경도 P04"],
+  ["surface-hardness-p05","표면경도 P05"],
+  ["surface-hardness-p06","표면경도 P06"],
+  ["surface-hardness-p07","표면경도 P07"],
+  ["surface-hardness-p08","표면경도 P08"],
+  ["core-hardness-p01","심부경도 P01"],
+  ["core-hardness-p02","심부경도 P02"],
+  ["core-hardness-p03","심부경도 P03"],
+  ["core-hardness-p04","심부경도 P04"],
+  ["core-hardness-p05","심부경도 P05"],
+  ["core-hardness-p06","심부경도 P06"],
+  ["core-hardness-p07","심부경도 P07"],
+  ["core-hardness-p08","심부경도 P08"]
+];
+
+function validateRecord() {
+  updateGoodQuantity();
+  const errors = [];
+
+  if (!val("work-date")) errors.push("작업일을 입력해 주세요.");
+  if (!val("customer")) errors.push("고객사를 선택해 주세요.");
+  if (!val("product-name")) errors.push("품명을 선택해 주세요.");
+  if (!val("product-no")) errors.push("품번을 선택해 주세요.");
+  if (mode === "new" && !/^HT-\d{3,}-01$/.test(val("lot-no"))) errors.push("LOT NO를 불러오지 못했습니다. 신규입력을 다시 눌러 주세요.");
+
+  const integerFields = [
+    ["plan-qty","계획수량"],
+    ["input-qty","투입수량"],
+    ["bad-qty","불량수량"],
+    ["rework-qty","재작업수량"],
+    ["insp-qty","입고수량"],
+    ["tag-qty","출고수량"]
+  ];
+
+  integerFields.forEach(([id, label]) => {
+    const number = integerOrNull(id);
+    if (Number.isNaN(number)) {
+      errors.push(label + "은 0 이상의 정수로 입력해 주세요.");
+    } else if (number !== null && number < 0) {
+      errors.push(label + "은 음수로 입력할 수 없습니다.");
+    }
+  });
+
+  const operationHours = decimalOrNull("op-time");
+  const downtimeHours = decimalOrNull("non-op-time");
+
+  if (Number.isNaN(operationHours) || (operationHours !== null && operationHours < 0)) {
+    errors.push("가동시간은 0 이상의 숫자로 입력해 주세요.");
+  }
+  if (Number.isNaN(downtimeHours) || (downtimeHours !== null && downtimeHours < 0)) {
+    errors.push("비가동시간은 0 이상의 숫자로 입력해 주세요.");
+  }
+
+  TEXT_NUMERIC_FIELDS.forEach(([id, label]) => {
+    const value = val(id);
+    if (value !== "" && !Number.isFinite(Number(value.replace(/,/g, "")))) {
+      errors.push(label + "은 숫자로 입력해 주세요.");
+    }
+  });
+
+  const inputQuantity = integerOrNull("input-qty");
+  const goodQuantity = integerOrNull("good-qty");
+  const defectQuantity = integerOrNull("bad-qty");
+
+  if (
+    inputQuantity !== null &&
+    defectQuantity !== null &&
+    !Number.isNaN(inputQuantity) &&
+    !Number.isNaN(defectQuantity) &&
+    defectQuantity > inputQuantity
+  ) {
+    errors.push("불량수량은 투입수량보다 클 수 없습니다.");
+  }
+
+  if (
+    inputQuantity !== null &&
+    goodQuantity !== null &&
+    defectQuantity !== null &&
+    goodQuantity + defectQuantity !== inputQuantity
+  ) {
+    errors.push(
+      "수량 불일치: 양품수량(" + goodQuantity +
+      ") + 불량수량(" + defectQuantity +
+      ")은 투입수량(" + inputQuantity + ")과 같아야 합니다."
+    );
+  }
+
+  const receivingDate = val("inspect-date");
+  const shippingDate = val("tag-date");
+  if (receivingDate && shippingDate && shippingDate < receivingDate) {
+    errors.push("출고일은 입고일보다 빠를 수 없습니다.");
+  }
+
+  const workDetailMinutes = getWorkTimeTotalMinutes();
+  if (
+    workDetailMinutes > 0 &&
+    operationHours !== null &&
+    Math.abs(operationHours - hoursValueFromMinutes(workDetailMinutes)) > 0.0001
+  ) {
+    errors.push("가동시간과 작업시간 상세 합계가 일치하지 않습니다. 시간 버튼에서 다시 적용해 주세요.");
+  }
+
+  const defectDetailTotal = getDefectTotal();
+  if (
+    defectDetailTotal > 0 &&
+    defectQuantity !== null &&
+    defectQuantity !== defectDetailTotal
+  ) {
+    errors.push("불량수량과 불량유형별 합계가 일치하지 않습니다. 불량 상세 버튼에서 다시 적용해 주세요.");
+  }
+
+  const downtimeDetailMinutes = getDowntimeTotalMinutes();
+  if (
+    downtimeDetailMinutes > 0 &&
+    downtimeHours !== null &&
+    Math.abs(downtimeHours - hoursValueFromMinutes(downtimeDetailMinutes)) > 0.0001
+  ) {
+    errors.push("비가동시간과 비가동유형별 합계가 일치하지 않습니다. 비가동 상세 버튼에서 다시 적용해 주세요.");
+  }
+
+  const legacyDowntimeDetail = decimalOrNull("non-hr1");
+  if (
+    downtimeDetailMinutes === 0 &&
+    downtimeHours !== null &&
+    legacyDowntimeDetail !== null &&
+    Math.abs(downtimeHours - legacyDowntimeDetail) > 0.000001
+  ) {
+    errors.push(
+      "비가동시간(" + downtimeHours +
+      ")과 비가동 상세시간(" + legacyDowntimeDetail +
+      ")이 일치하지 않습니다."
+    );
+  }
+
+  if (downtimeHours && downtimeDetailMinutes === 0 && !val("non-type1")) {
+    errors.push("비가동시간이 있으면 비가동 상세 버튼에서 유형별 시간을 입력해 주세요.");
+  }
+
+  if (cb("sensor-bad") && !val("sensor-detail")) {
+    errors.push("센서 이상을 선택한 경우 이상 내용을 입력해 주세요.");
+  }
+
+  return errors;
+}
+
+/* =========================================================
+   DB 저장 payload
+   ========================================================= */
+function buildPayload() {
+  return {
+    company_name_raw: currentCompanyName || null,
+    work_date: textOrNull("work-date"),
+    receiving_date: textOrNull("inspect-date"),
+    customer_name: textOrNull("customer"),
+    item_name: textOrNull("product-name"),
+    item_number: textOrNull("product-no"),
+    day_night_shift: inferMainShift(workTimeDetails),
+    worker_name: textOrNull("worker"),
+    drawing_status: choice("draw-yes","유","draw-no","무"),
+    material_name: textOrNull("material"),
+    material_condition: choice("mat-ok","양호","mat-bad","불량"),
+    equipment_name: textOrNull("equip-name"),
+    equipment_number: textOrNull("equip-no"),
+    equipment_condition: choice("equip-ok","양호","equip-bad","이상"),
+
+    planned_quantity: integerOrNull("plan-qty"),
+    input_quantity: integerOrNull("input-qty"),
+    good_quantity: integerOrNull("good-qty"),
+    defect_quantity: integerOrNull("bad-qty"),
+    rework_quantity: integerOrNull("rework-qty"),
+    operation_hours: decimalOrNull("op-time"),
+    downtime_hours: decimalOrNull("non-op-time"),
+    tempering_work: choice("temper-do","실시","temper-skip","미실시"),
+    straightening_work: choice("correct-do","실시","correct-skip","미실시"),
+
+    voltage_v: textOrNull("volt-set"),
+    current_a: textOrNull("amp-set"),
+    output_kw: textOrNull("kw-set"),
+    frequency_khz: textOrNull("khz-set"),
+    heating_time_sec: textOrNull("heat-time"),
+    moving_speed_mm_sec: textOrNull("move-speed"),
+    coil_product_gap_mm: textOrNull("coil-gap"),
+    rotation_rpm: textOrNull("rpm"),
+    cooling_water_pressure_bar: textOrNull("cool-bar"),
+    cooling_water_temperature_c: textOrNull("cool-temp"),
+    cooling_time_sec: textOrNull("cool-time"),
+    lot_no: textOrNull("lot-no"),
+    tempering_temperature_c: textOrNull("temper-temp"),
+    tempering_time_hr: textOrNull("temper-time"),
+    tempering_hardness_hrc: textOrNull("temper-hard"),
+    straightening_value_mm: textOrNull("correct-val"),
+
+    // 신규 표면경도 P01~P08 → DB p1~p8
+    p1: textOrNull("surface-hardness-p01"),
+    p2: textOrNull("surface-hardness-p02"),
+    p3: textOrNull("surface-hardness-p03"),
+    p4: textOrNull("surface-hardness-p04"),
+    p5: textOrNull("surface-hardness-p05"),
+    p6: textOrNull("surface-hardness-p06"),
+    p7: textOrNull("surface-hardness-p07"),
+    p8: textOrNull("surface-hardness-p08"),
+
+    // 신규 심부경도 P01~P08 → 검사성적서 심부경도용 DB
+    core_hardness_p1: textOrNull("core-hardness-p01"),
+    core_hardness_p2: textOrNull("core-hardness-p02"),
+    core_hardness_p3: textOrNull("core-hardness-p03"),
+    core_hardness_p4: textOrNull("core-hardness-p04"),
+    core_hardness_p5: textOrNull("core-hardness-p05"),
+    core_hardness_p6: textOrNull("core-hardness-p06"),
+    core_hardness_p7: textOrNull("core-hardness-p07"),
+    core_hardness_p8: textOrNull("core-hardness-p08"),
+
+    // 도면심부경도(hv) 입력값 → 검사성적서 심부경도 관리기준(규격) 공용 DB
+    core_hardness_standard: textOrNull("core-hardness-standard"),
+
+    // 작업일보 경화깊이 P1~P3 → 검사성적서 경화깊이 P01~P03 공용 DB
+    hardening_depth_p1: textOrNull("hardening-depth-p1"),
+    hardening_depth_p2: textOrNull("hardening-depth-p2"),
+    hardening_depth_p3: textOrNull("hardening-depth-p3"),
+
+    // P04~P08은 아직 작업일보에서 입력하지 않으므로 이번 저장에서 건드리지 않습니다.
+    // 도면경화깊이(mm) 1개 값은 기존 연결 유지.
+    hardening_depth: textOrNull("surface-hard"),
+    correction_time_hr: textOrNull("correction-time-hr"),
+
+    coil_number: textOrNull("coil-no"),
+    coil_cleaning: choice("wash-done","완료","wash-skip","미시행"),
+    deformation_spark_mark:
+      choice("deform-no","이상없음","deform-yes","이상있음"),
+    cooling_water_concentration_pct: textOrNull("cool-conc"),
+    cooling_water_contamination:
+      choice("water-ok","양호","water-rep","요교체"),
+    sensor_status: choice("sensor-ok","정상","sensor-bad","이상"),
+    sensor_abnormal_detail: textOrNull("sensor-detail"),
+
+    downtime_type: textOrNull("non-type1"),
+    downtime_hr: textOrNull("non-hr1"),
+    part_replacement: textOrNull("part-rep1"),
+    spare_part: textOrNull("spare1"),
+    action_notes: textOrNull("action1"),
+
+    receiving_quantity: integerOrNull("insp-qty"),
+    receiving_appearance:
+      choice("insp-outer-ok","양호","insp-outer-bad","불량"),
+    receiving_drawing:
+      choice("insp-draw-ok","확인","insp-draw-no","미확인"),
+    receiving_heat_treatment_qt:
+      choice("qt-do","실시","qt-skip","미실시"),
+    shipping_date: textOrNull("tag-date"),
+    shipping_quantity: integerOrNull("tag-qty"),
+    rust_prevention_work: cb("trade-write") ? "발청작업" : null,
+    inspection_result:
+      choice("insp-result-ok","양호","insp-result-bad","불량"),
+    special_notes: textOrNull("special-note")
+  };
+}
+
+/* =========================================================
+   신규 입력 저장 / 조회 데이터 수정 저장
+   ========================================================= */
+async function saveRecord() {
+  if (!currentProfile) {
+    alert("로그인 회사 정보를 확인할 수 없습니다.");
+    return;
+  }
+
+  if (mode !== "new" && mode !== "edit") {
+    showToast("⚠️ 신규입력 또는 수정 버튼을 먼저 누르세요.");
+    return;
+  }
+
+  if (!(await scanBeforeSave())) return;
+  const validationErrors = validateRecord();
+  if (validationErrors.length) {
+    showWarning(validationErrors.join(" "), "error");
+    alert("[입력값 확인]\n\n" + validationErrors.join("\n"));
+    return;
+  }
+
+  const payload = buildPayload();
+  const saveButton = document.getElementById("btn-save");
+  const oldText = saveButton.textContent;
+  const savedAsNew = mode === "new";
+  let parentSaved = false;
+
+  saveButton.disabled = true;
+  saveButton.textContent = "⏳ 저장 중...";
+
+  try {
+    const duplicateRecord = await findDuplicateWorkRecord();
+    if (duplicateRecord) {
+      const duplicateMessage =
+        "동일한 작업일자·고객사·품명·품번의 작업일보가 이미 등록되어 있습니다." +
+        (duplicateRecord.lot_no ? " 기존 LOT NO: " + duplicateRecord.lot_no : "") +
+        " 기존 작업일보를 조회하여 수정해 주세요.";
+      showWarning("저장 실패: " + duplicateMessage, "error");
+      alert("[중복 작업일보]\n\n" + duplicateMessage);
+      return;
+    }
+
+    let result;
+
+    if (savedAsNew) {
+      result = await sb
+        .from(TABLE_NAME)
+        .insert({
+          ...payload,
+          company_id: currentProfile.company_id,
+          source_record_key: generateSourceRecordKey(),
+          is_active: true
+        })
+        .select(SELECT_COLUMNS)
+        .single();
+    } else {
+      result = await sb
+        .from(TABLE_NAME)
+        .update(payload)
+        .eq("production_system_id", selectedRecordId)
+        .eq("company_id", currentProfile.company_id)
+        .select(SELECT_COLUMNS)
+        .maybeSingle();
+    }
+
+    if (result.error) throw result.error;
+    if (!result.data) {
+      throw new Error("저장 대상이 없거나 회사 권한으로 수정할 수 없습니다.");
+    }
+
+    selectedRecordId = result.data.production_system_id;
+    parentSaved = true;
+
+    saveButton.textContent = "⏳ 상세 저장 중...";
+    await saveDetailRecords(selectedRecordId);
+
+    formDirty = false;
+    setMode("view");
+
+    const resultIndex = queryResults.findIndex(
+      (row) => row.production_system_id === selectedRecordId
+    );
+    if (resultIndex >= 0) {
+      queryResults[resultIndex] = result.data;
+    }
+
+    showWarning(
+      savedAsNew
+        ? "작업일보와 작업시간·불량·비가동 상세가 저장되었습니다."
+        : "작업일보와 상세 데이터가 수정 저장되었습니다.",
+      "info"
+    );
+    showToast("✅ 전체 저장 완료");
+  } catch (error) {
+    console.error(error);
+
+    if (error?.code === "23505" || String(error?.message || "").includes("total_production_company_work_item_unique")) {
+      const duplicateMessage = "동일한 작업일자·고객사·품명·품번의 작업일보가 이미 등록되어 있습니다. 기존 작업일보를 조회하여 수정해 주세요.";
+      showWarning("저장 실패: " + duplicateMessage, "error");
+      alert("[중복 작업일보]\n\n" + duplicateMessage);
+      return;
+    }
+
+    if (parentSaved) {
+      setMode("edit");
+      formDirty = true;
+      showWarning(
+        "기본 작업일보는 저장되었지만 상세 데이터 저장에 실패했습니다. 저장 버튼을 다시 눌러 주세요: " +
+        dbErrorMessage(error),
+        "error"
+      );
+      alert(
+        "기본 작업일보는 저장되었습니다.\n" +
+        "상세 데이터 저장에 실패했습니다.\n\n" +
+        dbErrorMessage(error) +
+        "\n\n현재 화면에서 저장 버튼을 다시 누르면 기존 작업일보를 수정 방식으로 재저장합니다."
+      );
+    } else {
+      showWarning("저장 실패: " + dbErrorMessage(error), "error");
+      alert("Supabase 저장 오류: " + dbErrorMessage(error));
+    }
+  } finally {
+    saveButton.textContent = oldText;
+    saveButton.disabled = !(mode === "new" || mode === "edit");
+  }
+}
+
+/* =========================================================
+   기타 기존 UI 기능
+   ========================================================= */
+function setStd(id, value) {
+  if (mode !== "new" && mode !== "edit") return;
+  const element = document.getElementById(id);
+  if (!element) return;
+  element.value = value;
+  formDirty = true;
+}
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".dd-wrap")) closeDd();
+  if (!event.target.closest(".qf-wrap")) closeQf();
+
+  if (event.target?.id === "q-product") {
+    refreshQProductList(val("q-customer"));
+  }
+  if (event.target?.id === "q-partno") {
+    refreshQPartNoList(val("q-customer"), val("q-product"));
+  }
+});
+
+document.getElementById("input-qty").addEventListener("input", updateGoodQuantity);
+document.getElementById("bad-qty").addEventListener("input", updateGoodQuantity);
+
+document.getElementById("report-form").addEventListener("input", () => {
+  if (mode === "new" || mode === "edit") formDirty = true;
+});
+document.getElementById("report-form").addEventListener("change", () => {
+  if (mode === "new" || mode === "edit") formDirty = true;
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeAllDetailModals();
+});
+
+window.addEventListener("beforeunload", (event) => {
+  if (formDirty) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+
+window.addEventListener("focus", () => {
+  refreshMasterDataSilently();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    refreshMasterDataSilently();
+  }
+});
+
+/* =========================================================
+   초기 실행
+   ========================================================= */
+
+const SCAN_RULES={"version": 2, "fields": {"work-date": "string", "worker": "string", "customer": "string", "product-name": "string", "product-no": "string", "draw-yes": "boolean", "draw-no": "boolean", "material": "string", "mat-ok": "boolean", "mat-bad": "boolean", "equip-name": "string", "equip-ok": "boolean", "equip-bad": "boolean", "plan-qty": "string", "input-qty": "string", "bad-qty": "string", "rework-qty": "string", "non-op-time": "string", "temper-do": "boolean", "temper-skip": "boolean", "correct-do": "boolean", "correct-skip": "boolean", "volt-set": "string", "amp-set": "string", "kw-set": "string", "khz-set": "string", "hardening-depth-p1": "string", "hardening-depth-p2": "string", "heat-time": "string", "move-speed": "string", "coil-gap": "string", "rpm": "string", "hardening-depth-p3": "string", "cool-bar": "string", "cool-temp": "string", "cool-time": "string", "correction-time-hr": "string", "temper-temp": "string", "temper-time": "string", "temper-hard": "string", "surface-hard": "string", "core-hardness-standard": "string", "correct-val": "string", "surface-hardness-p01": "string", "surface-hardness-p02": "string", "surface-hardness-p03": "string", "surface-hardness-p04": "string", "surface-hardness-p05": "string", "surface-hardness-p06": "string", "surface-hardness-p07": "string", "surface-hardness-p08": "string", "core-hardness-p01": "string", "core-hardness-p02": "string", "core-hardness-p03": "string", "core-hardness-p04": "string", "core-hardness-p05": "string", "core-hardness-p06": "string", "core-hardness-p07": "string", "core-hardness-p08": "string", "coil-no": "string", "wash-done": "boolean", "wash-skip": "boolean", "deform-no": "boolean", "deform-yes": "boolean", "cool-conc": "string", "water-ok": "boolean", "water-rep": "boolean", "sensor-ok": "boolean", "sensor-bad": "boolean", "sensor-detail": "string", "non-type1": "string", "non-hr1": "string", "part-rep1": "string", "spare1": "string", "action1": "string", "inspect-date": "string", "insp-qty": "string", "insp-outer-ok": "boolean", "insp-outer-bad": "boolean", "insp-draw-ok": "boolean", "insp-draw-no": "boolean", "qt-do": "boolean", "qt-skip": "boolean", "tag-date": "string", "tag-qty": "string", "trade-write": "boolean", "insp-result-ok": "boolean", "insp-result-bad": "boolean", "special-note": "string"}, "rules": ["수기 원본만 판독. 불명확하거나 미기입이면 null. 추측 금지. 체크박스는 실제 체크된 경우만 true, 미체크 false, 판독 불명확 null.", "ST12.5 원 표시가 확실할 때 standard=true; 별도 수기값과 충돌하면 warnings에 기록하고 standard=null.", "가동시간 원본 분은 minutes 정수로 반환. 템퍼링 시간은 hr 그대로. 교정시간과 비가동시간 단위가 불명확하면 null 및 경고.", "도면경도 temper-hard에는 HRC 또는 HS 포함, 표면경도는 surface-hardness-p01~p08, 심부경도 core-hardness-p01~p08, 경화깊이는 hardening-depth-p1~p3. 혼동 금지.", "코일번호 복수는 / 구분. 신규 등록 여부는 DB 미연결로 미검증.", "원본에 없는 항목은 null. LOT 및 설비번호 생성 금지. 입고일/출고일 연도는 작업일과 동일한 경우에만 적용.", "양품수량 원본은 good_quantity로 별도 반환. 전산 자동계산과 대조.", "원본의 출고상태, 불량유형 등 전산 폼에 없는 정보는 warnings에 별도 표시.", "작업자 최석현은 알려진 필체 사례이며 실제 이름이 다르면 강제 변경하지 않는다.", "불량수량/재작업수량/비가동시간이 실제로 미기입 또는 없음 표시일 때 0. 불명확하면 null 및 uncertain.", "품번과 재질은 원본 그대로 판독 후 DB에서 대조. 냉각시간 4/5 등 불명확하면 확인 요청.", "비가동시간이 0이 아닌 경우 단위가 불명확하면 확인 요청."]}, SCAN_SAMPLE={"fields": {"work-date": "2026-11-25", "customer": "대청정밀", "product-name": "SHAFT", "product-no": "130712-00718A", "material": "S45C", "worker": "최석현", "equip-name": "1호기", "equip-ok": true, "mat-ok": true, "plan-qty": "3", "input-qty": "3", "heat-time": "3", "rpm": "10", "cool-bar": "1.4", "cool-temp": "10", "cool-time": "5", "temper-temp": "240", "temper-time": "1", "temper-hard": "HRC48~52", "surface-hardness-p01": "52", "surface-hardness-p02": "52", "surface-hardness-p03": "51", "coil-no": "A-15", "wash-done": true, "deform-no": true, "cool-conc": "0", "water-ok": true, "sensor-ok": true, "temper-do": true, "correct-skip": true, "inspect-date": "2026-11-25", "insp-qty": "3", "insp-outer-ok": true, "insp-draw-ok": true, "qt-do": true, "tag-date": "2026-11-26", "tag-qty": "3", "trade-write": true, "insp-result-ok": true, "bad-qty": "0", "rework-qty": "0", "non-op-time": "0"}, "standard": true, "minutes": 20, "good_quantity": 3, "warnings": ["첫 장 사전 판독 샘플(사용자 수정 반영). 가동시간 20분은 원본 재확인 필요. 출고상태는 기존 전산 별도 필드 없음."], "uncertain": ["coil-no", "tag-date"]}, SCAN_HASH="197bfb13f7dab2c8dfba18923e4468044502dffe05cf1ef7950a98d316a15fd9";
+const sid=id=>document.getElementById(id);
+let scanPhoto=null,scanUrl=null,scanWarnings=[],scanValid=false,scanLoaded=false,scanRawGood=null,scanBusy=false;
+function scanInvalidate(){scanValid=false;sid('scanReviewed').checked=false;}
+function scanMsg(t){sid('scanStatus').textContent=t;}
+function scanFit(){const st=sid('scanStage');if(!st)return;const k=Math.min(innerWidth/st.offsetWidth,innerHeight/st.offsetHeight);st.style.left=Math.max(0,(innerWidth-st.offsetWidth*k)/2)+'px';st.style.transform='scale('+k+')';}
+function scanNorm(v){return String(v??'').normalize('NFKC').trim().toUpperCase().replace(/[\s\-–—]/g,'');}
+function scanClock(n){const d=Math.floor(n/1440),m=n%1440;return (d===1?'익일 ':d>1?'+'+d+'일 ':'')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function scanAdvance(n){let p=480;while(n>0){const m=p%1440;if(m>=720&&m<780){p+=780-m;continue;}const take=Math.min(n,m<720?720-m:1440-m);p+=take;n-=take;}return p;}
+function scanRows(prior,minutes){let a=scanAdvance(prior);if(a%1440===720&&minutes>0)a+=60;const b=scanAdvance(prior+minutes);let p=a,rows=[];while(p<b){const day=Math.floor(p/1440)*1440;const q=Math.min(b,p%1440<720?day+720:day+1440);const st=scanClock(p).slice(-5),en=scanClock(q).slice(-5);const m=calculateWorkMinutes(st,en);if(m>0)rows.push({sequence_no:rows.length+1,start_time:st,end_time:en,work_minutes:m,break_minutes:0,shift_type:inferShiftType(st),remarks:'AI 순차 계산 / 작업일 기준 +'+Math.floor(p/1440)+'일'});p=q;}return {a,b,rows};}
+function scanMark(id){sid(id)?.classList.add('scan-uncertain');}
+function scanApply(d){clearFormValues();setValue('work-date','');setMode('new');scanWarnings=Array.isArray(d.warnings)?d.warnings.map(String):[];const uncertain=new Set(Array.isArray(d.uncertain)?d.uncertain:[]);for(const [id,type] of Object.entries(SCAN_RULES.fields)){const v=d.fields?.[id],el=sid(id);if(!el)continue;el.classList.remove('scan-uncertain');if(v==null){if(uncertain.has(id))scanMark(id);continue;}if(type==='boolean'){if(typeof v==='boolean')setChecked(id,v);else scanMark(id);}else if(typeof v==='string'||typeof v==='number')setValue(id,v);if(uncertain.has(id))scanMark(id);}
+for(const id of ['bad-qty','rework-qty','non-op-time'])if(!val(id)&&!uncertain.has(id))setValue(id,0);
+if(val('worker')==='허석현'&&EMPLOYEES.includes('최석현')){setValue('worker','최석현');scanMark('worker');scanWarnings.push('작업자 필체 보정 후보 최석현 — 원본 확인');}
+if(d.standard===true)for(const [id,v] of Object.entries({'volt-set':12.5,'amp-set':8.25,'kw-set':1.25,'khz-set':120}))setValue(id,v);
+for(const [a,b] of CHECK_PAIRS)if(cb(a)&&cb(b)){setChecked(a,false);setChecked(b,false);scanWarnings.push('상충 체크박스 '+a+'/'+b);scanMark(a);scanMark(b);}
+const c=val('customer'),i=val('product-name'),n=val('product-no');refreshInputItemDropdowns(c,i,n);setValue('product-name',i);setValue('product-no',n);
+scanRawGood=d.good_quantity;updateGoodQuantity();sid('scanMinutes').value=Number.isSafeInteger(d.minutes)&&d.minutes>=0?d.minutes:'';scanLoaded=true;formDirty=true;scanInvalidate();}
+async function scanVerify(){if(scanBusy)return false;scanBusy=true;scanInvalidate();try{if(!currentProfile||!scanLoaded||mode!=='new')throw Error('로그인 및 신규 스캔 분석 필요');const warnings=[...scanWarnings],blocks=[];const c=val('customer'),i=val('product-name'),n=val('product-no'),eq=val('equip-name'),date=val('work-date');if(!CUSTOMERS.includes(c))blocks.push('신규/미등록 고객사: '+c);if(!Object.hasOwn(PRODUCT_DATA[c]||{},i)||!(PRODUCT_DATA[c]?.[i]||[]).includes(n)){blocks.push('신규 또는 불일치 품목: '+i+' / '+n);const candidates=(PRODUCT_DATA[c]?.[i]||[]);if(candidates.length)warnings.push('등록 품번 후보: '+candidates.join(', '));}
+if(!EMPLOYEES.includes(val('worker')))blocks.push('미등록 작업자: '+val('worker'));const equip=EQUIPMENT_LIST.find(x=>x.name===eq);if(!equip)blocks.push('미등록 설비: '+eq);else setValue('equip-no',equip.no);
+const db=await sb.from(TABLE_NAME).select('material_name,cooling_time_sec').eq('company_id',currentProfile.company_id).eq('customer_name',c).eq('item_name',i).eq('item_number',n).eq('is_active',true).order('work_date',{ascending:false}).limit(100);if(db.error)throw db.error;const mats=[...new Set(db.data.map(x=>x.material_name).filter(Boolean))];if(mats.length===1){if(!val('material')){setValue('material',mats[0]);scanMark('material');warnings.push('기존 DB 재질 자동입력: '+mats[0]);}else if(scanNorm(val('material'))!==scanNorm(mats[0])){warnings.push('재질 원본/DB 불일치: '+val('material')+' / '+mats[0]);scanMark('material');}}else if(mats.length>1)warnings.push('기존 재질 복수: '+mats.join(', '));if(!MATERIALS.includes(val('material')))blocks.push('미등록 또는 미입력 재질: '+val('material'));if(db.data[0]?.cooling_time_sec&&String(db.data[0].cooling_time_sec)!==val('cool-time')){warnings.push('이전 냉각시간 '+db.data[0].cooling_time_sec+'초 / 현재 '+val('cool-time')+'초 — 원본 확인');scanMark('cool-time');}
+const coils=await sb.from('coils').select('coil_identifier,is_active').eq('company_id',currentProfile.company_id);if(coils.error)throw coils.error;const codes=val('coil-no').split(/[/,;·]+/).map(x=>x.trim()).filter(Boolean);const normalized=[];for(const code of codes){const hits=coils.data.filter(x=>scanNorm(x.coil_identifier)===scanNorm(code));if(hits.length!==1||!hits[0].is_active)blocks.push('신규·중지·불명확 코일: '+code);else normalized.push(hits[0].coil_identifier);}if(codes.length&&normalized.length===codes.length)setValue('coil-no',normalized.join('/'));if(!codes.length)warnings.push('코일번호 미기입 확인');
+if(scanRawGood!=null&&Number(val('good-qty'))!==Number(scanRawGood))warnings.push('원본 양품 '+scanRawGood+' / 자동계산 '+val('good-qty'));
+const hard=/^(HRC|HS)\s*(\d+(?:\.\d+)?)\s*[~～–-]\s*(\d+(?:\.\d+)?)$/i.exec(val('temper-hard'));if(!hard&&val('temper-hard'))warnings.push('경도 종류/범위 확인');if(hard){for(let j=1;j<=8;j++){const v=val('surface-hardness-p0'+j);if(v&&(Number(v)<+hard[2]||Number(v)>+hard[3]))warnings.push('표면경도 P'+j+' 규격 이탈: '+v);}}
+if(!date||!eq)blocks.push('작업일·설비 확인');const dup=await findDuplicateWorkRecord();const prior=await sb.from(TABLE_NAME).select('operation_hours,production_system_id').eq('company_id',currentProfile.company_id).eq('work_date',date).eq('equipment_name',eq).eq('is_active',true);if(prior.error)throw prior.error;const priorRows=prior.data.filter(x=>!dup||x.production_system_id!==dup.production_system_id);if(priorRows.some(x=>x.operation_hours===null||!Number.isFinite(Number(x.operation_hours))||Number(x.operation_hours)<0))blocks.push('기존 가동시간 누락 또는 오류 — 확인 필요');const total=priorRows.reduce((a,x)=>a+Math.round(Number(x.operation_hours||0)*60),0);if(!Number.isSafeInteger(total)||total<0)throw Error('기존 작업시간 합계 오류');sid('scanPrior').value=total;const m=Number(sid('scanMinutes').value);if(!sid('scanMinutes').value||!Number.isSafeInteger(m)||m<=0)blocks.push('가동시간 분 입력 필요');else{const t=scanRows(total,m);if(t.rows.reduce((a,x)=>a+x.work_minutes,0)!==m)blocks.push('시간 상세 계산 불일치');else{workTimeDetails=t.rows;setValue('op-time',hoursValueFromMinutes(m));updateDetailButtonTitles();sid('work-time-summary').textContent=scanClock(t.a)+' ~ '+scanClock(t.b);sid('scanTime').textContent='계산시간 '+scanClock(t.a)+' ~ '+scanClock(t.b)+' / '+m+'분';}}
+if(dup)blocks.push('기존 동일 작업일보 존재 — 중복 저장 금지');sid('scanAlerts').value=[...blocks.map(x=>'[저장 제한] '+x),...warnings.map(x=>'[확인] '+x),...(blocks.length?[]:['DB 대조 완료 — 원본 확인 후 저장 가능'])].join('\n');scanValid=blocks.length===0;scanMsg(scanValid?'DB 대조 완료 · 원본 확인 필요':'DB 대조 확인 필요');return scanValid;}catch(e){scanMsg('DB 대조 실패: '+(e.message||e));sid('scanAlerts').value='DB 오류: '+(e.message||e);return false;}finally{scanBusy=false;scanFit();}}
+function scanSnapshot(){return JSON.stringify([...sid('report-form').querySelectorAll('input,textarea')].map(e=>[e.id,e.type==='checkbox'?e.checked:e.value]).concat([['minutes',sid('scanMinutes').value],['prior',sid('scanPrior').value]]));}
+let scanGateBusy=false;
+async function scanBeforeSave(){if(scanGateBusy)return false;if(!scanLoaded||mode!=='new'||!scanValid||!sid('scanReviewed').checked){alert('스캔 분석 → DB 대조 → 원본 확인 완료 후 저장하세요. 기존 기록 수정은 수기 메뉴 이용.');return false;}scanGateBusy=true;const before=scanSnapshot();try{if(!await scanVerify())return false;if(before!==scanSnapshot()){alert('DB 대조 또는 시간계산으로 입력값이 변경되었습니다. 다시 확인하세요.');return false;}return confirm('실제 생산실적 DB에 신규 작업일보를 저장합니다. 원본과 계산시간을 최종 확인했습니까?');}finally{scanGateBusy=false;}}
+
+function scanSetup(){const st=document.createElement('div');st.id='scanStage';const left=document.createElement('div');left.id='scanLeft';document.body.append(st);st.append(left);for(const id of ['data-source-bar','query-bar','report-form'])left.append(sid(id));st.insertAdjacentHTML('beforeend',"<aside id=\"scanPanel\"><h2>스캔 원본 / 검증</h2><div class=\"scan-note\">실제 DB 조회·저장 연결 / 저장 시 최종 확인 필수</div><div id=\"scanStatus\">사진을 가져오세요.</div><input id=\"scanFile\" type=\"file\" accept=\"image/png,image/jpeg,image/webp\" hidden><img id=\"scanPreview\" alt=\"원본 이미지 (클릭 확대)\"><div><label>가동시간(분) <input id=\"scanMinutes\" type=\"number\" min=\"0\" step=\"1\"></label></div><div><label>선행 가동누계(분) <input id=\"scanPrior\" type=\"number\" min=\"0\" step=\"1\" value=\"0\"></label><span class=\"scan-note\"> 동일일·동일설비 DB 합계</span></div><button type=\"button\" id=\"scanVerify\">DB 대조 / 시간 계산</button><div id=\"scanTime\"></div><textarea id=\"scanAlerts\" readonly aria-label=\"검증 결과\"></textarea><label><input type=\"checkbox\" id=\"scanReviewed\"> 원본 및 계산시간 확인 완료</label><div class=\"scan-note\">저장 버튼은 실제 DB에 기록합니다. 계산시간은 실제 측정시간이 아닙니다. 신규 마스터는 별도 등록 후 다시 대조하세요.</div></aside>");document.body.insertAdjacentHTML('beforeend','<div id="scanZoom"><img alt="원본 확대"><button type="button">닫기</button></div>');sid('scanZoom').onclick=()=>sid('scanZoom').style.display='none';sid('scanPreview').onclick=()=>{if(scanUrl){sid('scanZoom').querySelector('img').src=scanUrl;sid('scanZoom').style.display='flex';}};sid('scanPrior').readOnly=true;sid('scanPick').onclick=()=>{if(mode!=='new'){alert('신규입력을 먼저 눌러 주세요.');return;}sid('scanFile').click();};sid('scanFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>15*1024*1024){alert('PNG/JPG/WEBP 15MB 이하');return;}scanPhoto=f;scanLoaded=false;scanInvalidate();if(scanUrl)URL.revokeObjectURL(scanUrl);scanUrl=URL.createObjectURL(f);sid('scanPreview').src=scanUrl;scanMsg('사진 선택 완료 · AI 분석 클릭');};sid('scanAnalyze').onclick=async()=>{if(!scanPhoto||!currentProfile||mode!=='new'){alert('신규입력 상태에서 사진을 선택하세요.');return;}if(formDirty&&!confirm('현재 작성값을 새 분석 결과로 교체하시겠습니까?'))return;const b=sid('scanAnalyze');b.disabled=true;scanInvalidate();try{scanMsg('분석 중');const dig=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await scanPhoto.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');let d;if(dig===SCAN_HASH){d=SCAN_SAMPLE;}else{const {data,error}=await sb.functions.invoke('worksheet-scan-v3',{body:scanPhoto});if(error)throw Error('AI 서버 호출 실패. Edge Function 배포 및 API 키 확인.');d=data;if(!d?.fields)throw Error(d?.error||'AI 응답 오류');}formSelectionEpoch++;scanApply(d);await loadNextLotNo();await scanVerify();if(dig===SCAN_HASH)scanMsg('샘플 보정값 적용(실제 AI 호출 아님) · '+(scanValid?'검증 완료':'확인 필요'));}catch(e){scanMsg('분석 실패: '+e.message);}finally{b.disabled=false;scanFit();}};sid('scanVerify').onclick=async()=>{try{const keep=Object.fromEntries(['customer','product-name','product-no','worker','material','equip-name'].map(id=>[id,val(id)]));await loadMasterData();refreshInputItemDropdowns(keep.customer,keep['product-name'],keep['product-no']);for(const [id,v] of Object.entries(keep))setValue(id,v);await scanVerify();}catch(e){scanMsg('기준정보 조회 실패: '+e.message);}};sid('report-form').addEventListener('input',scanInvalidate);sid('report-form').addEventListener('click',e=>{if(e.target.closest('.dd-item,.std-btn'))scanInvalidate();},true);sid('scanMinutes').oninput=scanInvalidate;sid('work-time-btn').onclick=()=>{sid('scanMinutes').focus();scanMsg('가동시간(분)을 수정한 후 DB 대조 / 시간 계산을 누르세요.');};sid('btn-new').addEventListener('click',()=>{scanLoaded=false;scanInvalidate();});sid('btn-reset').addEventListener('click',()=>{scanLoaded=false;scanInvalidate();});new ResizeObserver(scanFit).observe(st);addEventListener('resize',scanFit);scanFit();}
+scanSetup();
+
+(async function initializePage() {
+  setLoading(true, "⏳ 로그인 및 회사 권한을 확인하는 중입니다...");
+
+  try {
+    const allowed = await verifyCompanyAccess();
+    if (!allowed) return;
+
+    setLoading(true, "⏳ 회사별 기준정보를 불러오는 중입니다...");
+    await loadMasterData();
+
+    document.getElementById("data-source-bar").style.display = "flex";
+    document.getElementById("query-bar").style.display = "flex";
+    bindExclusiveCheckboxes();
+    clearFormValues();
+    setMode("new");
+
+    const openedFromInspection = await openLinkedInspectionWorksheet();
+
+    if (!openedFromInspection) {
+      await loadNextLotNo();
+      showWarning(
+        "작업일보는 Total_Production_DB에서 입력·조회·수정·저장됩니다. LOT NO는 회사별 마지막 번호 다음 값으로 자동 설정되며, 동일 작업일자·고객사·품명·품번의 중복 저장은 차단됩니다.",
+        "info"
+      );
+    } else {
+      showWarning(
+        "검사성적서에서 연결된 작업일보입니다. 내용을 변경하려면 [수정] 버튼을 누른 후 저장하세요.",
+        "info"
+      );
+    }
+  } catch (error) {
+    console.error(error);
+    document.getElementById("data-source-bar").style.display = "flex";
+    document.getElementById("query-bar").style.display = "flex";
+    showWarning("화면 초기화 오류: " + dbErrorMessage(error), "error");
+    alert("초기화 오류: " + dbErrorMessage(error));
+  } finally {
+    setLoading(false);
+  }
+})();
+</script>
+
+</body>
+</html>
