@@ -2019,9 +2019,8 @@ function applyDataToForm() {
   });
 
   buildList("dd-equip-name", EQUIPMENT_LIST.map((row) => row.name), (value) => {
-    document.getElementById("equip-name").value = value;
-    const found = EQUIPMENT_LIST.find((row) => row.name === value);
-    document.getElementById("equip-no").value = found ? found.no : "";
+    setValue("equip-name", value);
+    syncScanEquipment();
   });
 
   buildList("dd-customer", CUSTOMERS, (customerName) => {
@@ -3687,6 +3686,26 @@ function scanClose(){sid('scanPanel').classList.remove('open');}
 
 function scanFit(){const st=sid('scanStage');if(!st)return;const k=Math.min(innerWidth/st.offsetWidth,innerHeight/st.offsetHeight);st.style.left=Math.max(0,(innerWidth-st.offsetWidth*k)/2)+'px';st.style.top=Math.max(0,(innerHeight-st.offsetHeight*k)/2)+'px';st.style.transform='scale('+k+')';}
 function scanNorm(v){return String(v??'').normalize('NFKC').trim().toUpperCase().replace(/[\s\-–—]/g,'');}
+// VER9: resolve only unique active master entries; never invent a machine code.
+function resolveScanEquipment(raw, list=EQUIPMENT_LIST){
+ const key=scanNorm(raw); if(!key)return null;
+ const usable=rows=>rows.length===1&&String(rows[0].no||'').trim()?rows[0]:null;
+ const exact=list.filter(x=>String(x.name).trim()===String(raw).trim());
+ if(exact.length)return usable(exact);
+ const same=list.filter(x=>scanNorm(x.name)===key||scanNorm(x.no)===key);
+ if(same.length)return usable(same);
+ const short=/^(?:고주파열처리)?0*(\d+)호기$/.exec(key);
+ if(!short)return null;
+ const candidates=list.filter(x=>{const m=/^고주파열처리0*(\d+)호기$/.exec(scanNorm(x.name));return m&&Number(m[1])===Number(short[1]);});
+ return usable(candidates);
+}
+function syncScanEquipment(){
+ const raw=val('equip-name'), found=resolveScanEquipment(raw);
+ setValue('equip-no',found?found.no:'');
+ if(found){setValue('equip-name',found.name);sid('equip-name').classList.remove('scan-uncertain');}
+ else if(raw)scanMark('equip-name');
+ return found;
+}
 function scanClock(n){const d=Math.floor(n/1440),m=n%1440;return (d===1?'익일 ':d>1?'+'+d+'일 ':'')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
 function scanAdvance(n){let p=480;while(n>0){const m=p%1440;if(m>=720&&m<780){p+=780-m;continue;}const take=Math.min(n,m<720?720-m:1440-m);p+=take;n-=take;}return p;}
 function scanRows(prior,minutes){let a=scanAdvance(prior);if(a%1440===720&&minutes>0)a+=60;const b=scanAdvance(prior+minutes);let p=a,rows=[];while(p<b){const day=Math.floor(p/1440)*1440;const q=Math.min(b,p%1440<720?day+720:day+1440);const st=scanClock(p).slice(-5),en=scanClock(q).slice(-5);const m=calculateWorkMinutes(st,en);if(m>0)rows.push({sequence_no:rows.length+1,start_time:st,end_time:en,work_minutes:m,break_minutes:0,shift_type:inferShiftType(st),remarks:'AI 순차 계산 / 작업일 기준 +'+Math.floor(p/1440)+'일'});p=q;}return {a,b,rows};}
@@ -3696,10 +3715,10 @@ for(const id of ['bad-qty','rework-qty','non-op-time'])if(!val(id)&&!uncertain.h
 if(val('worker')==='허석현'&&EMPLOYEES.includes('최석현')){setValue('worker','최석현');scanMark('worker');scanWarnings.push('작업자 필체 보정 후보 최석현 — 원본 확인');}
 if(d.standard===true)for(const [id,v] of Object.entries({'volt-set':12.5,'amp-set':8.25,'kw-set':1.25,'khz-set':120}))setValue(id,v);
 for(const [a,b] of CHECK_PAIRS)if(cb(a)&&cb(b)){setChecked(a,false);setChecked(b,false);scanWarnings.push('상충 체크박스 '+a+'/'+b);scanMark(a);scanMark(b);}
-const c=val('customer'),i=val('product-name'),n=val('product-no');refreshInputItemDropdowns(c,i,n);setValue('product-name',i);setValue('product-no',n);
+syncScanEquipment();const c=val('customer'),i=val('product-name'),n=val('product-no');refreshInputItemDropdowns(c,i,n);setValue('product-name',i);setValue('product-no',n);
 scanRawGood=d.good_quantity;updateGoodQuantity();sid('scanMinutes').value=Number.isSafeInteger(d.minutes)&&d.minutes>=0?d.minutes:'';scanLoaded=true;formDirty=true;scanInvalidate();}
-async function scanVerify(){if(scanBusy)return false;scanBusy=true;scanInvalidate();try{if(!currentProfile||!scanLoaded||mode!=='new')throw Error('로그인 및 JSON 가져오기 필요');const warnings=[...scanWarnings],blocks=[];const c=val('customer'),i=val('product-name'),n=val('product-no'),eq=val('equip-name'),date=val('work-date');if(!CUSTOMERS.includes(c))blocks.push('신규/미등록 고객사: '+c);if(!Object.hasOwn(PRODUCT_DATA[c]||{},i)||!(PRODUCT_DATA[c]?.[i]||[]).includes(n)){blocks.push('신규 또는 불일치 품목: '+i+' / '+n);const candidates=(PRODUCT_DATA[c]?.[i]||[]);if(candidates.length)warnings.push('등록 품번 후보: '+candidates.join(', '));}
-if(!EMPLOYEES.includes(val('worker')))blocks.push('미등록 작업자: '+val('worker'));const equip=EQUIPMENT_LIST.find(x=>x.name===eq);if(!equip)blocks.push('미등록 설비: '+eq);else setValue('equip-no',equip.no);
+async function scanVerify(){if(scanBusy)return false;scanBusy=true;scanInvalidate();try{if(!currentProfile||!scanLoaded||mode!=='new')throw Error('로그인 및 JSON 가져오기 필요');const warnings=[...scanWarnings],blocks=[];const equip=syncScanEquipment();const c=val('customer'),i=val('product-name'),n=val('product-no'),eq=val('equip-name'),date=val('work-date');if(!CUSTOMERS.includes(c))blocks.push('신규/미등록 고객사: '+c);if(!Object.hasOwn(PRODUCT_DATA[c]||{},i)||!(PRODUCT_DATA[c]?.[i]||[]).includes(n)){blocks.push('신규 또는 불일치 품목: '+i+' / '+n);const candidates=(PRODUCT_DATA[c]?.[i]||[]);if(candidates.length)warnings.push('등록 품번 후보: '+candidates.join(', '));}
+if(!EMPLOYEES.includes(val('worker')))blocks.push('미등록 작업자: '+val('worker'));if(!equip){blocks.push('미등록·중복·번호 누락 설비: '+eq+' — 설비명 선택 필요');sid('scanAlerts').value=blocks.map(x=>'[저장 제한] '+x).join('\n');scanMsg('설비 마스터 확인 필요');return false;}
 const db=await sb.from(TABLE_NAME).select('material_name,cooling_time_sec').eq('company_id',currentProfile.company_id).eq('customer_name',c).eq('item_name',i).eq('item_number',n).eq('is_active',true).order('work_date',{ascending:false}).limit(100);if(db.error)throw db.error;const mats=[...new Set(db.data.map(x=>x.material_name).filter(Boolean))];if(mats.length===1){if(!val('material')){setValue('material',mats[0]);scanMark('material');warnings.push('기존 DB 재질 자동입력: '+mats[0]);}else if(scanNorm(val('material'))!==scanNorm(mats[0])){warnings.push('재질 원본/DB 불일치: '+val('material')+' / '+mats[0]);scanMark('material');}}else if(mats.length>1)warnings.push('기존 재질 복수: '+mats.join(', '));if(!MATERIALS.includes(val('material')))blocks.push('미등록 또는 미입력 재질: '+val('material'));if(db.data[0]?.cooling_time_sec&&String(db.data[0].cooling_time_sec)!==val('cool-time')){warnings.push('이전 냉각시간 '+db.data[0].cooling_time_sec+'초 / 현재 '+val('cool-time')+'초 — 원본 확인');scanMark('cool-time');}
 const coils=await sb.from('coils').select('coil_identifier,is_active').eq('company_id',currentProfile.company_id);if(coils.error)throw coils.error;const codes=val('coil-no').split(/[/,;·]+/).map(x=>x.trim()).filter(Boolean);const normalized=[];for(const code of codes){const hits=coils.data.filter(x=>scanNorm(x.coil_identifier)===scanNorm(code));if(hits.length!==1||!hits[0].is_active)blocks.push('신규·중지·불명확 코일: '+code);else normalized.push(hits[0].coil_identifier);}if(codes.length&&normalized.length===codes.length)setValue('coil-no',normalized.join('/'));if(!codes.length)warnings.push('코일번호 미기입 확인');
 if(scanRawGood!=null&&Number(val('good-qty'))!==Number(scanRawGood))warnings.push('원본 양품 '+scanRawGood+' / 자동계산 '+val('good-qty'));
