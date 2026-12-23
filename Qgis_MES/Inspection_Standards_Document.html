@@ -895,6 +895,10 @@ body.search-modal-open{overflow:hidden!important}
   const APPROVAL_TABLE = "inspection_standard_approvals";
   const REVISION_TABLE = "inspection_standard_revisions";
   const PRODUCTION_TABLE = "Total_Production_DB";
+  const CONTROL_PLAN_TABLE = "control_plans";
+  const CONTROL_PLAN_VALUE_TABLE = "control_plan_input_values";
+  // 공정 50 / 최종검사 / 3번 경화구간의 제품·공정 규격/공차.
+  const HARDENING_INPUT_NO = 370;
 
   const SIGNATURE_BUCKET = "employee_signatures";
   const SKETCH_BUCKET = "inspection-standard-images";
@@ -950,6 +954,8 @@ body.search-modal-open{overflow:hidden!important}
   let currentUser = null;
   let currentProfile = null;
   let mode = "view"; // view | new | edit
+  let hardeningRequest = 0;
+  let hardeningPending = false;
   let selectedDocumentId = null;
   let currentDocument = null;
   let currentSketchPath = "";
@@ -1009,6 +1015,118 @@ body.search-modal-open{overflow:hidden!important}
       }
     }
     return null;
+  }
+
+  function hardeningSpecificationControls() {
+    const controls = [];
+    for (let order = 1; order <= 7; order += 1) {
+      const itemSelect = document.querySelector(`[name="detail_${order}_inspection_item_code_system_id"]`);
+      if (inspectionItemName(itemSelect?.value) !== "경화구간") continue;
+      const control = document.querySelector(`[name="detail_${order}_specification"]`);
+      if (control) controls.push(control);
+    }
+    return controls;
+  }
+
+  function invalidateHardeningLink(clear = false) {
+    hardeningRequest += 1;
+    hardeningPending = false;
+    if (mode === "new" || mode === "edit") {
+      btnSave.disabled = false;
+      if (clear) hardeningSpecificationControls().forEach(control => {
+        control.value = "";
+        updateControlHintState(control);
+      });
+    }
+  }
+
+  async function applyControlPlanHardening({ notify = true } = {}) {
+    if (!["new", "edit"].includes(mode) || !currentProfile?.company_id) return null;
+    invalidateHardeningLink(true);
+    const request = hardeningRequest;
+    const requestMode = mode;
+    const companyId = currentProfile.company_id;
+    const itemId = formItemId.value;
+    const customerId = formCustomerId.value;
+    const selectedName = normalize(formItemName.value);
+    const item = itemMap.get(itemId);
+    const customer = customerMap.get(customerId);
+    const targets = hardeningSpecificationControls();
+
+    const stillCurrent = () => request === hardeningRequest &&
+      mode === requestMode && currentProfile?.company_id === companyId &&
+      formItemId.value === itemId && formCustomerId.value === customerId &&
+      normalize(formItemName.value) === selectedName;
+
+    function result(message, type = "info") {
+      if (!stillCurrent()) return null;
+      if (notify) setNotice(message, type);
+      return { message, type };
+    }
+
+    if (!targets.length) return null;
+    if (targets.length !== 1) return result("경화구간 검사항목이 중복되었습니다. 한 행만 선택해 주세요.", "error");
+    if (!item || !customer || item.customer_system_id !== customerId ||
+        item.is_active === false || customer.is_active === false ||
+        normalize(item.item_name) !== selectedName || !normalize(item.item_number)) {
+      return result("고객사·품명·품번을 정확히 선택해 주세요.");
+    }
+
+    const planNo = normalize(item.control_plan_number);
+    if (!planNo) return result("선택 품목의 관리계획번호가 없어 경화구간을 빈칸으로 유지합니다.");
+
+    hardeningPending = true;
+    btnSave.disabled = true;
+    try {
+      const master = await sb.from(CONTROL_PLAN_TABLE)
+        .select("control_plan_system_id,plan_no")
+        .eq("company_id", companyId)
+        .eq("plan_no", planNo)
+        .eq("is_active", true)
+        .limit(2);
+      if (!stillCurrent()) return null;
+      if (master.error) throw master.error;
+      const plans = master.data || [];
+      if (plans.length !== 1 || !plans[0].control_plan_system_id || normalize(plans[0].plan_no) !== planNo) {
+        return result("일치하는 활성 관리계획서를 하나로 확인할 수 없어 경화구간을 빈칸으로 유지합니다.");
+      }
+
+      const values = await sb.from(CONTROL_PLAN_VALUE_TABLE)
+        .select("input_no,value_order,value_text")
+        .eq("company_id", companyId)
+        .eq("control_plan_system_id", plans[0].control_plan_system_id)
+        .eq("is_active", true)
+        .in("input_no", [8, 9, 10, HARDENING_INPUT_NO])
+        .order("input_no", { ascending: true })
+        .order("value_order", { ascending: true });
+      if (!stillCurrent()) return null;
+      if (values.error) throw values.error;
+      const rows = values.data || [];
+      const readValue = no => rows.filter(row => Number(row.input_no) === no)
+        .sort((a, b) => Number(a.value_order) - Number(b.value_order))
+        .map(row => String(row.value_text ?? ""))
+        .join(" / ").trim();
+      const identitiesMatch = [[8, item.item_number], [9, item.item_name], [10, customer.customer_name]]
+        .every(([no, expected]) => rows.filter(row => Number(row.input_no) === no).length === 1 &&
+          Boolean(normalize(expected)) && readValue(no) === normalize(expected));
+      if (!identitiesMatch) return result("관리계획서의 고객사·품명·품번이 일치하지 않아 경화구간을 빈칸으로 유지합니다.", "error");
+
+      const specification = readValue(HARDENING_INPUT_NO);
+      if (!specification) return result("관리계획서 No.370에 경화구간 규격이 없습니다. 빈칸으로 유지합니다.");
+      const currentTargets = hardeningSpecificationControls();
+      if (currentTargets.length !== 1 || currentTargets[0] !== targets[0]) return null;
+      currentTargets[0].value = specification;
+      updateControlHintState(currentTargets[0]);
+      return result(`관리계획서 ${planNo}의 No.370 경화구간 규격 '${specification}'을 적용했습니다.`, "success");
+    } catch (error) {
+      console.error("관리계획서 경화구간 연계 오류:", error);
+      return result("경화구간 조회 실패: " + dbMessage(error) + " · 규격을 확인해 주세요.", "error");
+    } finally {
+      if (request === hardeningRequest) {
+        hardeningPending = false;
+        btnSave.disabled = !["new", "edit"].includes(mode);
+      }
+    }
   }
 
   async function applyLatestDrawingHardness({ notify = true } = {}) {
@@ -1228,8 +1346,12 @@ body.search-modal-open{overflow:hidden!important}
   }
 
   function setMode(nextMode) {
+    if (mode !== nextMode) invalidateHardeningLink();
     mode = nextMode;
     const editing = mode === "new" || mode === "edit";
+    form.querySelectorAll("[name$='_inspection_item_code_system_id']").forEach(select => {
+      select.dataset.previousInspectionItem = inspectionItemName(select.value);
+    });
 
     editableControls.forEach(control => {
       control.disabled = !editing;
@@ -1246,7 +1368,7 @@ body.search-modal-open{overflow:hidden!important}
     btnNew.disabled = editing;
     btnSearch.disabled = editing;
     btnEdit.disabled = editing || !selectedDocumentId;
-    btnSave.disabled = !editing;
+    btnSave.disabled = !editing || hardeningPending;
     btnReset.disabled = false;
     btnPdf.disabled = !selectedDocumentId && mode !== "new";
 
@@ -1543,6 +1665,9 @@ body.search-modal-open{overflow:hidden!important}
       document.querySelector(`[name="detail_${row.order}_remarks"]`).value = row.remarks;
     });
 
+    form.querySelectorAll("[name$='_inspection_item_code_system_id']").forEach(select => {
+      select.dataset.previousInspectionItem = inspectionItemName(select.value);
+    });
     updateAllHintStates(form);
   }
 
@@ -1571,6 +1696,7 @@ body.search-modal-open{overflow:hidden!important}
   }
 
   function clearFormData({ keepSearch = true } = {}) {
+    invalidateHardeningLink();
     selectedDocumentId = null;
     currentDocument = null;
     currentSketchPath = "";
@@ -1614,7 +1740,7 @@ body.search-modal-open{overflow:hidden!important}
     applyNewDocumentDefaults();
     formCustomerId.focus();
     setNotice(
-      "신규작성 모드입니다. 기본 검사 5행을 적용했습니다. 고객사 → 품명 → 품번을 선택하면 최근 작업일보의 도면규격을 표면경도 규격에 적용합니다. 모든 값은 수정할 수 있습니다.",
+      "신규작성 모드입니다. 기본 검사 5행을 적용했습니다. 고객사 → 품명 → 품번을 선택하면 최근 작업일보의 도면규격과 관리계획서 No.370의 경화구간 규격을 적용합니다. 모든 값은 수정할 수 있습니다.",
       "info"
     );
   }
@@ -1699,25 +1825,27 @@ body.search-modal-open{overflow:hidden!important}
       console.error("관리문서현황 연계 도면규격 자동적용 오류:", error);
     }
 
+    const hardening = await applyControlPlanHardening({ notify: false });
+    const hardeningMessage = hardening ? " " + hardening.message : "";
     updateAllHintStates();
 
     if (!material && materialName) {
       setNotice(
-        `신규등록 모드로 열었습니다. 최초작업일 ${firstWorkDate || "-"}을 제정일자로 적용하고 고객사·품명·품번을 자동 입력했습니다. 재질 '${materialName}'은 재질 관리에서 찾지 못했으므로 재질을 확인한 후 저장해 주세요.`,
+        `신규등록 모드로 열었습니다. 최초작업일 ${firstWorkDate || "-"}을 제정일자로 적용하고 고객사·품명·품번을 자동 입력했습니다. 재질 '${materialName}'은 재질 관리에서 찾지 못했으므로 재질을 확인한 후 저장해 주세요.${hardeningMessage}`,
         "error"
       );
       return true;
     }
 
     setNotice(
-      `관리문서현황의 미작성 검사기준서를 신규등록으로 열었습니다. 최초작업일 ${firstWorkDate || "-"}을 제정일자로 적용하고 고객사·품명·품번·재질을 자동 입력했습니다. 검사내용·약도·담당·승인 정보를 확인 또는 입력한 후 저장해 주세요.`,
-      "success"
+      `관리문서현황의 미작성 검사기준서를 신규등록으로 열었습니다. 최초작업일 ${firstWorkDate || "-"}을 제정일자로 적용하고 고객사·품명·품번·재질을 자동 입력했습니다. 검사내용·약도·담당·승인 정보를 확인 또는 입력한 후 저장해 주세요.${hardeningMessage}`,
+      hardening?.type || "success"
     );
     formCustomerId.focus();
     return true;
   }
 
-  function startEdit() {
+  async function startEdit() {
     if (!selectedDocumentId) {
       setNotice("수정할 검사기준서를 먼저 조회해 주세요.", "error");
       return;
@@ -1729,6 +1857,7 @@ body.search-modal-open{overflow:hidden!important}
       "수정 모드입니다. 일부 항목 또는 고객사·품명·품번을 변경한 후 저장할 수 있습니다.",
       "info"
     );
+    await applyControlPlanHardening();
   }
 
   function resetScreen() {
@@ -1891,6 +2020,10 @@ body.search-modal-open{overflow:hidden!important}
   }
 
   async function saveRecord() {
+    if (hardeningPending) {
+      setNotice("경화구간 규격 조회 중입니다. 조회 완료 후 저장해 주세요.", "info");
+      return;
+    }
     if (mode !== "new" && mode !== "edit") {
       setNotice("등록 또는 수정 버튼을 먼저 눌러 주세요.", "error");
       return;
@@ -2370,7 +2503,7 @@ body.search-modal-open{overflow:hidden!important}
         sb.from("items")
           .select(
             "item_system_id,customer_system_id,item_name,item_number," +
-            "inspection_standard_number,is_active"
+            "inspection_standard_number,control_plan_number,is_active"
           )
           .eq("company_id", currentProfile.company_id)
           .order("item_name", { ascending: true })
@@ -2483,17 +2616,21 @@ body.search-modal-open{overflow:hidden!important}
   }
 
   formCustomerId.addEventListener("change", () => {
+    invalidateHardeningLink(true);
     updateFormItemNames();
     formDocumentNumber.value = "";
   });
 
   formItemName.addEventListener("change", () => {
+    invalidateHardeningLink(true);
     updateFormItemNumbers();
     formDocumentNumber.value = "";
   });
 
   formItemId.addEventListener("change", async () => {
     applySelectedItem();
+    // 신규 및 수정 모두 정확히 선택된 품목의 관리계획서를 조회한다.
+    const hardening = applyControlPlanHardening({ notify: true });
     if (mode === "new") {
       try {
         await applyLatestDrawingHardness({ notify: true });
@@ -2502,6 +2639,23 @@ body.search-modal-open{overflow:hidden!important}
         setNotice("작업일보 도면규격 조회 실패: " + dbMessage(error), "error");
       }
     }
+    const linked = await hardening;
+    // 경화구간 연계 오류는 표면경도 메시지에 묻히지 않도록 표시한다.
+    if (linked?.type === "error" && ["new", "edit"].includes(mode)) setNotice(linked.message, "error");
+  });
+  // 수정 중 경화구간 행이 이동하거나 새로 선택되는 경우도 이름 기준으로 연결한다.
+  form.querySelectorAll("[name$='_inspection_item_code_system_id']").forEach(select => {
+    select.addEventListener("change", () => {
+      if (!["new", "edit"].includes(mode)) return;
+      const prior = select.dataset.previousInspectionItem || "";
+      const next = inspectionItemName(select.value);
+      select.dataset.previousInspectionItem = next;
+      if (prior === "경화구간" && next !== "경화구간") {
+        const spec = document.querySelector(`[name="${select.name.replace("_inspection_item_code_system_id", "_specification")}"]`);
+        if (spec) { spec.value = ""; updateControlHintState(spec); }
+      }
+      if (prior === "경화구간" || next === "경화구간") void applyControlPlanHardening();
+    });
   });
   formEstablishedDate.addEventListener("change", syncAutomaticDates);
   formEstablishedDate.addEventListener("input", syncAutomaticDates);
