@@ -257,7 +257,7 @@ let inactivityLogoutTimer = null;
 let lastActivityAt = Date.now();
 let inactivityLogoutStarted = false;
 let docIndex = {
-  controlPlan:{ exists:new Set(), completed:new Set() },
+  controlPlan:{ exists:new Set(), completed:new Set(), idByNumber:new Map() },
   manufacturing:{ exists:new Set(), completed:new Set() },
   inspectionStandard:{ exists:new Set(), completed:new Set() },
   workStandard:{ exists:new Set(), completed:new Set() }
@@ -535,7 +535,15 @@ async function loadControlPlanIndex() {
     .filter(row => approvedIds.has(normalize(row.control_plan_system_id)))
     .map(row => normalize(row.plan_no))
     .filter(Boolean));
-  return { exists, completed };
+  // 관리계획번호와 고유 ID 연결: 중복 번호는 임의로 선택하지 않는다.
+  const idByNumber = new Map();
+  for (const plan of plans) {
+    const number = normalize(plan.plan_no);
+    const id = normalize(plan.control_plan_system_id);
+    if (!number || !id) continue;
+    idByNumber.set(number, idByNumber.has(number) ? "" : id);
+  }
+  return { exists, completed, idByNumber };
 }
 
 async function loadManufacturingIndex() {
@@ -756,6 +764,7 @@ async function searchData() {
       return buildStatusRow({
         ...row,
         control_plan_number: controlPlanNumber,
+        control_plan_system_id: docIndex.controlPlan.idByNumber.get(controlPlanNumber) || "",
         exists_control_plan: existsControlPlan,
         has_control_plan: hasControlPlan,
         exists_manufacturing: existsManufacturing,
@@ -913,39 +922,6 @@ function setSelectByValue(select, wantedValue) {
   return true;
 }
 
-async function autoOpenControlPlan(child, row) {
-  const btnLoad = await waitForChild(child, win => {
-    const button = win.document.getElementById("btnLoad");
-    return button && !button.disabled ? button : null;
-  });
-  btnLoad.click();
-
-  const lookupCustomer = await waitForChild(child, win => {
-    const modal = win.document.getElementById("lookupModal");
-    const select = win.document.getElementById("lookupCustomer");
-    return modal?.classList.contains("open") && select && select.options.length > 1 ? select : null;
-  });
-  if (!setSelectByText(lookupCustomer, row.customer_name)) throw new Error("관리계획서 고객사를 찾지 못했습니다.");
-
-  const lookupItemName = await waitForChild(child, win => {
-    const select = win.document.getElementById("lookupItemName");
-    return select && Array.from(select.options).some(option => normalize(option.value) === normalize(row.item_name)) ? select : null;
-  });
-  if (!setSelectByValue(lookupItemName, row.item_name)) throw new Error("관리계획서 품명을 찾지 못했습니다.");
-
-  const lookupItemNumber = await waitForChild(child, win => {
-    const select = win.document.getElementById("lookupItemNumber");
-    return select && Array.from(select.options).some(option => normalize(option.value) === normalize(row.item_number)) ? select : null;
-  });
-  if (!setSelectByValue(lookupItemNumber, row.item_number)) throw new Error("관리계획서 품번을 찾지 못했습니다.");
-
-  const resultRow = await waitForChild(child, win => win.document.querySelector("#lookupResultBody tr[data-plan-id]"));
-  resultRow.click();
-  const applyButton = child.document.getElementById("btnLookupApply");
-  if (!applyButton || applyButton.disabled) throw new Error("관리계획서 선택 버튼을 사용할 수 없습니다.");
-  applyButton.click();
-}
-
 async function autoOpenManufacturing(child, row) {
   const customerSelect = await waitForChild(child, win => {
     const select = win.document.getElementById("toolbarCustomerSelect");
@@ -1046,6 +1022,22 @@ async function openManagedDocument(docType, row) {
 
   const targetUrl = new URL(`./${source.file}`, window.location.href);
 
+  // 저장된 관리계획서는 조회 팝업을 거치지 않고 고유 ID로 직접 조회한다.
+  if (docType === "controlPlan" && documentExists) {
+    const planId = normalize(row.control_plan_system_id);
+    if (!planId) {
+      setActionMessage("관리계획서 고유 ID를 확인할 수 없습니다. 관리문서현황을 다시 조회해 주세요.", "error");
+      return;
+    }
+    targetUrl.searchParams.set("source", "Process_Management_Docu_List");
+    targetUrl.searchParams.set("mode", "view");
+    targetUrl.searchParams.set("control_plan_system_id", planId);
+    targetUrl.searchParams.set("plan_no", normalize(row.control_plan_number));
+    targetUrl.searchParams.set("customer_name", normalize(row.customer_name));
+    targetUrl.searchParams.set("item_name", normalize(row.item_name));
+    targetUrl.searchParams.set("item_number", normalize(row.item_number));
+  }
+
   // 작업표준서가 동일한 작업일보를 회사/품목 조건으로 다시 조회하도록 식별자를 전달한다.
   if (docType === "workStandard") {
     targetUrl.searchParams.set("source", "Process_Management_Docu_List");
@@ -1081,6 +1073,12 @@ async function openManagedDocument(docType, row) {
     return;
   }
 
+  // 관리계획서 조회는 새 창에서 자체 처리하므로 부모 창의 팝업 DOM 접근을 중단한다.
+  if (docType === "controlPlan" && documentExists) {
+    setActionMessage(`관리계획서 직접 조회 요청: ${row.control_plan_number} / ${row.item_number}`, "success");
+    return;
+  }
+
   // 작업표준서는 URL 정보를 이용해 자체 초기화한다. 부모 창의 재조회로 입력값을 덮어쓰지 않는다.
   if (docType === "workStandard") return;
 
@@ -1104,8 +1102,7 @@ async function openManagedDocument(docType, row) {
   if (docType !== "inspectionReport" && !documentExists) return;
 
   try {
-    if (docType === "controlPlan") await autoOpenControlPlan(child, row);
-    else if (docType === "manufacturing") await autoOpenManufacturing(child, row);
+    if (docType === "manufacturing") await autoOpenManufacturing(child, row);
     else if (docType === "inspectionStandard") await autoOpenInspectionStandard(child, row);
     else if (docType === "inspectionReport") await autoOpenInspectionReport(child, row);
     else if (docType === "workStandard") await autoOpenWorkStandard(child, row);
