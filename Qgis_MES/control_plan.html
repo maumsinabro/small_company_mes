@@ -1587,6 +1587,25 @@ table.hdr select.db-input {
     };
   }
 
+  function managedViewContextFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    if (normalizeText(params.get("source")) !== "Process_Management_Docu_List") return null;
+    if (normalizeText(params.get("mode")) !== "view") return null;
+
+    const context = {
+      planId: normalizeText(params.get("control_plan_system_id")),
+      planNo: normalizeText(params.get("plan_no")),
+      customerName: normalizeText(params.get("customer_name")),
+      itemName: normalizeText(params.get("item_name")),
+      itemNumber: normalizeText(params.get("item_number"))
+    };
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(context.planId) ||
+        !context.planNo || !context.customerName || !context.itemName || !context.itemNumber) {
+      throw new Error("관리문서현황에서 전달된 관리계획서 식별정보가 올바르지 않습니다.");
+    }
+    return context;
+  }
+
   function managedNewContextFromUrl() {
     const params = new URLSearchParams(window.location.search);
     if (normalizeText(params.get("source")) !== "Process_Management_Docu_List") return null;
@@ -1770,7 +1789,7 @@ table.hdr select.db-input {
     );
   }
 
-  async function loadPlanById(controlPlanId) {
+  async function loadPlanById(controlPlanId, expectedContext = null) {
     setBusy(true, "선택한 관리계획서를 조회하고 있습니다.");
 
     try {
@@ -1793,6 +1812,17 @@ table.hdr select.db-input {
         throw new Error(
           `조회 데이터 불완전: 입력번호 ${storedInputCount}개 / 정상 ${EXPECTED_INPUT_COUNT}개`
         );
+      }
+
+      // 직접 조회 시 문서번호 및 품목까지 대조한다. 불일치하면 다른 문서를 표시하지 않는다.
+      if (expectedContext) {
+        const match = (actual, expected) => normalizeText(actual).toUpperCase() === normalizeText(expected).toUpperCase();
+        if (!match(master.plan_no, expectedContext.planNo) ||
+            !match(groupedStoredValue(valueRows, IDENTITY_INPUTS.customerName), expectedContext.customerName) ||
+            !match(groupedStoredValue(valueRows, IDENTITY_INPUTS.itemName), expectedContext.itemName) ||
+            !match(groupedStoredValue(valueRows, IDENTITY_INPUTS.itemNumber), expectedContext.itemNumber)) {
+          throw new Error("관리문서현황의 관리계획번호 또는 품목 정보와 저장 문서가 일치하지 않습니다.");
+        }
       }
 
       applyValueRows(valueRows);
@@ -2569,8 +2599,11 @@ table.hdr select.db-input {
       const dbState = await verifyDatabaseTables();
       await updateAllApprovalSignatures();
 
+      const managedView = managedViewContextFromUrl();
       const managedContext = managedNewContextFromUrl();
-      if (managedContext) {
+      if (managedView) {
+        await loadPlanById(managedView.planId, managedView);
+      } else if (managedContext) {
         await startManagedNewRegistration(managedContext);
       } else {
         setMode("view");
