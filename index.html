@@ -17,8 +17,8 @@
       --card-bg-1: #fff;
       --card-bg-2: #fff;
       --input-bg: #fff;
-      --input-border: #768aa2;
-      --card-border: #768aa2;
+      --input-border: #d3dce7;
+      --card-border: #e6ebf2;
       --text: #000;
       --muted: #000;
       --label: #000;
@@ -55,11 +55,12 @@
     }
 
     .login-card {
-      width: min(100%, 410px);
-      padding: 28px 22px 22px;
+      width: min(100%, 436px);
+      padding: 36px 34px;
       border: 1px solid var(--card-border);
       border-radius: 24px;
       background: var(--card-bg-1);
+      box-shadow: 0 16px 48px #142d5510, 0 3px 10px #142d5506;
     }
 
     .secure-label {
@@ -71,7 +72,7 @@
       font-family: var(--font-mono);
       font-size: 0.73rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.14em;
     }
 
     .secure-label::before {
@@ -86,28 +87,28 @@
 
     h1 {
       margin-bottom: 8px;
-      font-size: 1.85rem;
+      font-size: 2rem;
       line-height: 1.25;
       font-weight: 700;
       letter-spacing: -0.045em;
     }
 
     .description {
-      margin-bottom: 24px;
+      margin-bottom: 30px;
       color: var(--muted);
       font-size: 0.86rem;
       line-height: 1.55;
     }
 
     .field {
-      margin-bottom: 16px;
+      margin-bottom: 20px;
     }
 
     .field label {
       display: block;
       margin-bottom: 7px;
       color: var(--label);
-      font-size: 0.79rem;
+      font-size: 0.86rem;
       font-weight: 700;
     }
 
@@ -120,7 +121,7 @@
       height: 48px;
       padding: 0 14px;
       border: 1px solid var(--input-border);
-      border-radius: 13px;
+      border-radius: 12px;
       outline: none;
       background: var(--input-bg);
       color: var(--text);
@@ -134,8 +135,8 @@
     }
 
     .field input:focus {
-      border-color: rgba(255, 105, 61, 0.72);
-      box-shadow: 0 0 0 3px rgba(255, 105, 61, 0.16);
+      border-color: #5472a1;
+      box-shadow: 0 0 0 3px #002b7512;
     }
 
     .password-input {
@@ -166,7 +167,7 @@
       height: 50px;
       margin-top: 5px;
       border: 0;
-      border-radius: 13px;
+      border-radius: 12px;
       background: var(--accent);
       color: var(--text);
       font-family: var(--font-body);
@@ -189,7 +190,7 @@
 
     .message {
       display: none;
-      margin-top: 13px;
+      margin-top: 12px;
       padding: 10px 12px;
       border: 1px solid var(--input-border);
       border-radius: 11px;
@@ -202,8 +203,8 @@
     }
 
     .message.error {
-      border-color: #ff3030;
-      background: rgba(255, 116, 116, 0.11);
+      border-color: #f2c6c6;
+      background: #fff6f6;
       color: var(--text);
     }
 
@@ -214,95 +215,29 @@
     }
 
     /* 태블릿 */
-    @media (min-width: 600px) and (max-width: 1024px) {
-      body {
-        padding: 24px;
-      }
-
-      .login-card {
-        width: min(100%, 430px);
-        padding: 31px 25px 25px;
-        border-radius: 26px;
-      }
-
-      h1 {
-        font-size: 2rem;
-      }
-
-      .field input {
-        height: 50px;
-      }
-
-      .login-button {
-        height: 52px;
-      }
+    .field input { font-size: 1rem; }
+    .field input::placeholder { font-size: .9rem; }
+    .description, .message { word-break: keep-all; overflow-wrap: anywhere; }
+    .reset-link {
+      display: block;
+      margin: 12px auto 0;
+      padding: 9px 14px;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font: inherit;
+      font-size: .84rem;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: #b8c3d1;
+      cursor: pointer;
     }
-
-    /* 핸드폰 */
-    @media (max-width: 599px) {
-      body {
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
-        padding: 14px 12px;
-      }
-
-      .login-card {
-        width: 100%;
-        max-width: 390px;
-        padding: 24px 18px 19px;
-        border-radius: 20px;
-      }
-
-      h1 {
-        font-size: 1.75rem;
-      }
-
-      .description {
-        margin-bottom: 22px;
-        font-size: 0.83rem;
-      }
-
-      .field input {
-        height: 47px;
-        border-radius: 12px;
-      }
-
-      .login-button {
-        height: 49px;
-        border-radius: 12px;
-      }
+    @media (max-width: 480px) {
+      body { padding: 14px; }
+      .login-card { padding: 28px clamp(16px, 5vw, 24px); border-radius: 20px; }
+      h1 { font-size: 1.8rem; }
+      .description { font-size: .82rem; margin-bottom: 24px; }
     }
-
-    /* 아주 작은 핸드폰 */
-    @media (max-width: 360px) {
-      body {
-        padding: 10px 8px;
-      }
-
-      .login-card {
-        padding: 21px 15px 17px;
-        border-radius: 18px;
-      }
-
-      h1 {
-        font-size: 1.6rem;
-      }
-
-      .description {
-        font-size: 0.79rem;
-      }
-
-      .field input {
-        height: 45px;
-        font-size: 0.9rem;
-      }
-
-      .login-button {
-        height: 47px;
-      }
-    }
-    .reset-link { width:100%; margin-top:12px; padding:9px; border:1px solid var(--input-border); border-radius:11px; background:transparent; color: var(--text); font:inherit; font-size:.82rem; cursor:pointer; }
     .reset-link:disabled { opacity:.55; cursor:wait; }
     [hidden] { display:none !important; }
     .login-card:has(#loginForm:not([hidden])) h1 { color: #002b75; }
@@ -358,7 +293,7 @@
         로그인
       </button>
 
-      <button id="resetRequest" class="reset-link" type="button">비밀번호 재설정</button>
+      <button id="resetRequest" hidden class="reset-link" type="button">비밀번호 재설정</button>
     </form>
     <form id="recoveryForm" hidden novalidate>
       <div class="field"><label for="newPassword">새 비밀번호</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="8자 이상"></div>
@@ -587,6 +522,7 @@
         });
 
         if (error || !data || !data.session) {
+          resetRequest.hidden = false;
           console.error("로그인 실패:", error);
           showMessage("이메일 또는 비밀번호가 올바르지 않습니다.", "error");
           return;
