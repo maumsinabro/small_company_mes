@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>표준 이력서</title>
+  <title>관리자 / 직원 등록</title>
   <style>
-    /* 기본 설정 */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -14,528 +13,666 @@
 
     body {
       font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
-      background-color: #f4f4f4;
-      color: #222;
-      padding: 16px 20px 24px;
+      background-color: #eef1f5;
+      color: #111827;
+      padding: 20px 24px;
+      min-height: 100vh;
+    }
+
+    .page-wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0c224d;
       line-height: 1.3;
     }
 
-    /* 상단 제어바 (인쇄 시 숨김) */
-    .toolbar {
-      width: 210mm;
-      margin: 0 auto 12px;
-      padding: 8px 12px;
-      background: #ffffff;
-      border: 1px solid #d0d7de;
-      border-radius: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
+    .page-subtitle {
+      font-size: 12.5px;
+      color: #4b5563;
+      margin-top: 2px;
     }
 
-    .toolbar-actions {
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #111827;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px 14px;
+    }
+
+    .form-group {
       display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.span-2 {
+      grid-column: span 2;
+    }
+
+    .form-group.span-4 {
+      grid-column: span 4;
+    }
+
+    label.field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .req {
+      color: #dc2626;
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 13px;
+      color: #111827;
+      background: #ffffff;
+    }
+
+    input::placeholder {
+      color: #9ca3af;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid #2563eb;
+      outline-offset: -1px;
+      border-color: #2563eb;
+    }
+
+    .perm-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 11px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    .perm-item {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .perm-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .form-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
     }
 
     .btn {
-      border: 1px solid #333;
-      background: #fff;
-      color: #111;
-      padding: 5px 11px;
-      border-radius: 4px;
-      font-size: 12px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 5px;
+      border: 1px solid #334155;
+      background: #ffffff;
+      color: #111827;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
     }
 
+    .btn:hover {
+      background: #f8fafc;
+    }
+
     .btn.primary {
-      background: #1f2937;
-      color: #fff;
-      border-color: #1f2937;
+      background: #0c224d;
+      border-color: #0c224d;
+      color: #ffffff;
     }
 
-    /* A4 용지 컨테이너 */
-    .resume-page {
-      width: 210mm;
-      min-height: 297mm;
-      margin: 0 auto;
-      background-color: #ffffff;
-      padding: 11mm 12mm;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    .btn.primary:hover {
+      background: #16336e;
     }
 
-    /* 제목 */
-    .resume-title {
-      text-align: center;
-      font-size: 24px;
-      font-weight: bold;
-      letter-spacing: 12px;
-      margin-bottom: 12px;
-      padding-bottom: 6px;
-      border-bottom: 2px solid #222;
-    }
-
-    /* 섹션 제목 */
-    .section-title {
+    .btn.sm {
+      height: 28px;
+      padding: 0 10px;
       font-size: 12px;
-      font-weight: bold;
-      margin-top: 10px;
-      margin-bottom: 4px;
-      color: #111;
     }
 
-    /* 테이블 공통 스타일 */
+    .btn.danger {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      background: #ffffff;
+      border-color: #dc2626;
+      color: #dc2626;
+    }
+
+    .btn.danger:hover {
+      background: #fef2f2;
+    }
+
+    .list-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      table-layout: fixed;
-      font-size: 11px;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-
-    tr {
-      break-inside: avoid;
-      page-break-inside: avoid;
+      font-size: 13px;
     }
 
     th, td {
-      border: 1px solid #333;
-      padding: 4px 6px;
+      border: 1px solid #d1d5db;
+      padding: 9px 10px;
+      text-align: center;
       vertical-align: middle;
-      height: 24px;
-      word-break: break-all;
     }
 
     th {
-      background-color: #f2f4f7;
-      font-weight: bold;
-      text-align: center;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
     }
 
-    td {
-      text-align: center;
+    tbody tr:hover {
+      background: #f8fafc;
     }
 
-    .text-left {
-      text-align: left;
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
     }
 
-    [contenteditable="true"]:focus {
-      outline: 2px solid #2563eb;
-      outline-offset: -2px;
-      background-color: #f8fbff;
+    .badge.admin {
+      background: #dbeafe;
+      color: #1d4ed8;
     }
 
-    /* 사진 칸 */
-    .photo-cell {
-      width: 30mm;
-      height: 40mm;
-      padding: 0;
-      text-align: center;
-      vertical-align: middle;
-      font-size: 11px;
-      color: #666;
-      background-color: #fafafa;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
+    .badge.hr {
+      background: #e0e7ff;
+      color: #4338ca;
     }
 
-    .photo-cell img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: none;
+    .badge.user {
+      background: #f1f5f9;
+      color: #334155;
     }
 
-    .photo-cell.has-photo img {
-      display: block;
+    .badge.active {
+      background: #dcfce7;
+      color: #15803d;
     }
 
-    .photo-cell.has-photo .photo-placeholder {
-      display: none;
+    .badge.inactive {
+      background: #fee2e2;
+      color: #b91c1c;
     }
 
-    /* 체크박스 그룹 */
-    .checkbox-group {
+    .perm-tags {
       display: flex;
+      flex-wrap: wrap;
       justify-content: center;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: nowrap;
+      gap: 4px;
     }
 
-    .checkbox-group.tight {
-      gap: 6px;
-      font-size: 10.5px;
+    .perm-tag {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 11px;
+      color: #334155;
     }
 
-    .box-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      background: transparent;
-      border: none;
-      font: inherit;
-      color: inherit;
-      cursor: pointer;
-      padding: 0;
-    }
-
-    .square {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 10px;
-      height: 10px;
-      border: 1px solid #333;
-      background-color: #fff;
-      font-size: 9px;
-      font-weight: bold;
-      line-height: 1;
-    }
-
-    .box-item[aria-checked="true"] .square::after {
-      content: "✓";
-    }
-
-    /* 인쇄 스타일 */
-    @page {
-      size: A4 portrait;
-      margin: 7mm 8mm;
-    }
-
-    @media print {
-      body {
-        background-color: #fff;
-        padding: 0;
+    @media (max-width: 960px) {
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
       }
 
-      .toolbar,
-      .no-print {
-        display: none !important;
+      .form-group.span-4 {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
       }
 
-      .resume-page {
-        width: 100%;
-        min-height: auto;
-        max-height: 282mm;
-        margin: 0;
-        padding: 0;
-        box-shadow: none;
-        overflow: hidden;
-      }
-
-      th {
-        background-color: #f2f4f7 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-
-      [contenteditable="true"]:focus {
-        outline: none;
-        background: transparent;
+      .form-group.span-2,
+      .form-group.span-4 {
+        grid-column: span 1;
       }
     }
   </style>
 </head>
 <body>
-  <div class="toolbar no-print">
-    <span>셀 클릭 입력 · 체크박스/사진 칸 클릭 가능 (A4 1장 인쇄/PDF 기준)</span>
-    <div class="toolbar-actions">
-      <button type="button" class="btn" id="resetBtn">초기화</button>
-      <button type="button" class="btn primary" id="pdfBtn">PDF / 인쇄</button>
-    </div>
-  </div>
+  <div class="page-wrap">
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">관리자 / 직원 등록</h1>
+        <p class="page-subtitle">계정 생성, 역할·메뉴 권한 지정 및 등록 현황을 관리합니다.</p>
+      </div>
+      <button type="button" class="btn" id="exportJsonBtn">JSON 내보내기</button>
+    </header>
 
-  <div class="resume-page" id="resumePage">
-    <h1 class="resume-title">이력서</h1>
+    <!-- 신규 관리자 / 직원 등록 -->
+    <section class="card">
+      <div class="card-title" id="formTitle">신규 관리자 / 직원 등록</div>
+      <form id="userForm">
+        <input type="hidden" id="editIndex" value="">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="empNo">사번 <span class="req">*</span></label>
+            <input type="text" id="empNo" placeholder="예: EMP-2026-01" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="userName">성명 <span class="req">*</span></label>
+            <input type="text" id="userName" placeholder="예: 홍길동" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="userId">로그인 ID <span class="req">*</span></label>
+            <input type="text" id="userId" placeholder="예: hr_admin" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="password">초기 비밀번호</label>
+            <input type="password" id="password" placeholder="수정 시 미입력 유지">
+          </div>
 
-    <!-- 1. 인적사항 -->
-    <div class="section-title">1. 인적사항</div>
-    <table>
-      <colgroup>
-        <col style="width: 17%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
-        <col style="width: 22%;">
-        <col style="width: 12%;">
-        <col style="width: 29%;">
-      </colgroup>
-      <tbody>
-        <tr>
-          <td rowspan="4" class="photo-cell" id="photoCell" title="클릭하여 사진 업로드">
-            <input type="file" id="photoInput" accept="image/*" hidden>
-            <img id="photoPreview" alt="사진">
-            <div class="photo-placeholder">사 &nbsp; 진<br>(3㎝ x 4㎝)</div>
-          </td>
-          <th rowspan="2">성 &nbsp; 명</th>
-          <th>한 &nbsp; 글</th>
-          <td class="text-left" contenteditable="true"></td>
-          <th>한 &nbsp; 문</th>
-          <td class="text-left" contenteditable="true"></td>
-        </tr>
-        <tr>
-          <th>영 &nbsp; 문</th>
-          <td class="text-left" contenteditable="true"></td>
-          <th>생년월일</th>
-          <td class="text-left" contenteditable="true"></td>
-        </tr>
-        <tr>
-          <th rowspan="2">연락처</th>
-          <th>자 &nbsp; 택</th>
-          <td class="text-left" contenteditable="true"></td>
-          <th>E - mail</th>
-          <td class="text-left" contenteditable="true"></td>
-        </tr>
-        <tr>
-          <th>휴대폰</th>
-          <td class="text-left" contenteditable="true"></td>
-          <th>성별</th>
-          <td>
-            <div class="checkbox-group" role="radiogroup" aria-label="성별">
-              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 남</button>
-              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 여</button>
+          <div class="form-group">
+            <label class="field-label" for="dept">부서 <span class="req">*</span></label>
+            <input type="text" id="dept" placeholder="예: 인사노무팀" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="position">직위 / 직책</label>
+            <input type="text" id="position" placeholder="예: 과장">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="role">권한 등급 <span class="req">*</span></label>
+            <select id="role" required>
+              <option value="ADMIN">시스템관리자</option>
+              <option value="HR" selected>인사담당자</option>
+              <option value="USER">일반직원</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="status">계정 상태</label>
+            <select id="status">
+              <option value="ACTIVE" selected>활성</option>
+              <option value="INACTIVE">정지</option>
+            </select>
+          </div>
+
+          <div class="form-group span-2">
+            <label class="field-label" for="email">이메일</label>
+            <input type="email" id="email" placeholder="name@company.co.kr">
+          </div>
+          <div class="form-group span-2">
+            <label class="field-label" for="phone">연락처</label>
+            <input type="text" id="phone" placeholder="010-0000-0000">
+          </div>
+
+          <div class="form-group span-4">
+            <label class="field-label">메뉴 접근 권한</label>
+            <div class="perm-checks" id="permChecks">
+              <label class="perm-item"><input type="checkbox" value="인사카드" checked> 인사카드</label>
+              <label class="perm-item"><input type="checkbox" value="근로계약서" checked> 근로계약서</label>
+              <label class="perm-item"><input type="checkbox" value="증명서발급" checked> 증명서발급</label>
+              <label class="perm-item"><input type="checkbox" value="급여·원천징수"> 급여·원천징수</label>
+              <label class="perm-item"><input type="checkbox" value="시스템관리"> 시스템관리</label>
             </div>
-          </td>
-        </tr>
-        <tr>
-          <th>주 &nbsp; 소</th>
-          <td colspan="5" class="text-left" contenteditable="true"></td>
-        </tr>
-        <tr>
-          <th>병 &nbsp; 역</th>
-          <td colspan="3">
-            <div class="checkbox-group" role="radiogroup" aria-label="병역">
-              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 필</button>
-              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 미필</button>
-              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 면제</button>
-            </div>
-          </td>
-          <th>면제사유</th>
-          <td class="text-left" contenteditable="true"></td>
-        </tr>
-      </tbody>
-    </table>
+          </div>
+        </div>
 
-    <!-- 2. 학력사항 -->
-    <div class="section-title">2. 학력사항</div>
-    <table>
-      <colgroup>
-        <col style="width: 15%;">
-        <col style="width: 21%;">
-        <col style="width: 14%;">
-        <col style="width: 14%;">
-        <col style="width: 21%;">
-        <col style="width: 15%;">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>학교명</th>
-          <th>전 &nbsp; 공</th>
-          <th>입학일자</th>
-          <th>졸업일자</th>
-          <th>졸업구분</th>
-          <th>소재지</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>고등학교</td>
-          <td contenteditable="true"></td>
-          <td contenteditable="true"></td>
-          <td contenteditable="true"></td>
-          <td>
-            <div class="checkbox-group tight">
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 졸업</button>
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 예정</button>
-            </div>
-          </td>
-          <td contenteditable="true"></td>
-        </tr>
-        <tr>
-          <td>대학교</td>
-          <td contenteditable="true"></td>
-          <td contenteditable="true"></td>
-          <td contenteditable="true"></td>
-          <td>
-            <div class="checkbox-group tight">
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 졸업</button>
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 예정</button>
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 수료</button>
-            </div>
-          </td>
-          <td contenteditable="true"></td>
-        </tr>
-        <tr>
-          <td>대학원</td>
-          <td contenteditable="true"></td>
-          <td contenteditable="true"></td>
-          <td contenteditable="true"></td>
-          <td>
-            <div class="checkbox-group tight">
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 졸업</button>
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 예정</button>
-              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 수료</button>
-            </div>
-          </td>
-          <td contenteditable="true"></td>
-        </tr>
-      </tbody>
-    </table>
+        <div class="form-footer">
+          <button type="button" class="btn" id="cancelEditBtn">입력 초기화</button>
+          <button type="submit" class="btn primary" id="saveBtn">등록하기</button>
+        </div>
+      </form>
+    </section>
 
-    <!-- 3. 자격사항 -->
-    <div class="section-title">3. 자격사항</div>
-    <table>
-      <colgroup>
-        <col style="width: 38%;">
-        <col style="width: 16%;">
-        <col style="width: 18%;">
-        <col style="width: 28%;">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>자격증명</th>
-          <th>등 &nbsp; 급</th>
-          <th>취 득 일</th>
-          <th>발급기관</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-      </tbody>
-    </table>
+    <!-- 등록된 관리자 / 직원 목록 -->
+    <section class="card">
+      <div class="list-toolbar">
+        <div class="card-title" style="border:none; margin:0; padding:0;">
+          등록된 관리자 / 직원 목록 (<span id="totalCount">0</span>명)
+        </div>
+        <div class="filter-group">
+          <select id="roleFilter">
+            <option value="ALL">전체 권한</option>
+            <option value="ADMIN">시스템관리자</option>
+            <option value="HR">인사담당자</option>
+            <option value="USER">일반직원</option>
+          </select>
+          <input type="text" id="searchInput" placeholder="성명·사번·부서 검색">
+        </div>
+      </div>
 
-    <!-- 4. 가족사항 -->
-    <div class="section-title">4. 가족사항</div>
-    <table>
-      <colgroup>
-        <col style="width: 14%;">
-        <col style="width: 44%;">
-        <col style="width: 22%;">
-        <col style="width: 10%;">
-        <col style="width: 10%;">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>이름</th>
-          <th>주소</th>
-          <th>연락처</th>
-          <th>성별</th>
-          <th>동거</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-      </tbody>
-    </table>
-
-    <!-- 5. 어학능력 -->
-    <div class="section-title">5. 어학능력</div>
-    <table>
-      <colgroup>
-        <col style="width: 20%;">
-        <col style="width: 40%;">
-        <col style="width: 20%;">
-        <col style="width: 20%;">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>외국어명</th>
-          <th>시 험 명</th>
-          <th>응시년월</th>
-          <th>점 &nbsp; 수</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-      </tbody>
-    </table>
-
-    <!-- 6. 경력사항 -->
-    <div class="section-title">6. 경력사항</div>
-    <table>
-      <colgroup>
-        <col style="width: 20%;">
-        <col style="width: 12%;">
-        <col style="width: 22%;">
-        <col style="width: 20%;">
-        <col style="width: 10%;">
-        <col style="width: 16%;">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>근무처(회사명)</th>
-          <th>직 &nbsp; 위</th>
-          <th>담당업무</th>
-          <th>재직기간</th>
-          <th>근무개월</th>
-          <th>이직사유</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-      </tbody>
-    </table>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 11%;">사번</th>
+              <th style="width: 10%;">성명</th>
+              <th style="width: 11%;">로그인 ID</th>
+              <th style="width: 14%;">부서 / 직위</th>
+              <th style="width: 11%;">권한</th>
+              <th style="width: 24%;">메뉴 권한</th>
+              <th style="width: 8%;">상태</th>
+              <th style="width: 11%;">관리</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <script>
-    // 체크박스 토글 (라디오 그룹은 단일 선택)
-    document.querySelectorAll('.box-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const group = btn.closest('[role="radiogroup"]');
-        const next = btn.getAttribute('aria-checked') !== 'true';
-        if (group) {
-          group.querySelectorAll('.box-item').forEach((b) => b.setAttribute('aria-checked', 'false'));
+    const STORAGE_KEY = 'daon_hs_staff_registration_2026_v1';
+
+    const defaultUsers = [
+  {
+    "empNo": "26A0101",
+    "name": "홍길동",
+    "userId": "emp26a0101",
+    "dept": "생산팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0101@example.invalid",
+    "phone": "010-****-0101",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0102",
+    "name": "성춘향",
+    "userId": "emp26a0102",
+    "dept": "품질팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0102@example.invalid",
+    "phone": "010-****-0102",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0103",
+    "name": "이몽룡",
+    "userId": "emp26a0103",
+    "dept": "가공팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0103@example.invalid",
+    "phone": "010-****-0103",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0104",
+    "name": "김방자",
+    "userId": "emp26a0104",
+    "dept": "기획팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0104@example.invalid",
+    "phone": "010-****-0104",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0105",
+    "name": "김사또",
+    "userId": "emp26a0105",
+    "dept": "고객지원팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0105@example.invalid",
+    "phone": "010-****-0105",
+    "perms": [
+      "인사카드"
+    ]
+  }
+];
+
+    const loadUsers = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultUsers));
+          return [...defaultUsers];
         }
-        btn.setAttribute('aria-checked', String(next));
+        return JSON.parse(raw);
+      } catch {
+        return [...defaultUsers];
+      }
+    };
+
+    let users = loadUsers();
+
+    const saveUsers = () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+    };
+
+    const roleLabel = { ADMIN: '시스템관리자', HR: '인사담당자', USER: '일반직원' };
+    const roleClass = { ADMIN: 'admin', HR: 'hr', USER: 'user' };
+
+    const getSelectedPerms = () =>
+      Array.from(document.querySelectorAll('#permChecks input[type="checkbox"]:checked')).map((el) => el.value);
+
+    const setSelectedPerms = (perms = []) => {
+      document.querySelectorAll('#permChecks input[type="checkbox"]').forEach((el) => {
+        el.checked = perms.includes(el.value);
       });
-    });
+    };
 
-    // 사진 업로드
-    const photoCell = document.getElementById('photoCell');
-    const photoInput = document.getElementById('photoInput');
-    const photoPreview = document.getElementById('photoPreview');
+    const resetForm = () => {
+      document.getElementById('userForm').reset();
+      document.getElementById('editIndex').value = '';
+      document.getElementById('role').value = 'HR';
+      document.getElementById('status').value = 'ACTIVE';
+      document.getElementById('formTitle').textContent = '신규 관리자 / 직원 등록';
+      document.getElementById('saveBtn').textContent = '등록하기';
+      setSelectedPerms(['인사카드', '근로계약서', '증명서발급']);
+    };
 
-    photoCell.addEventListener('click', () => photoInput.click());
-    photoInput.addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        photoPreview.src = ev.target.result;
-        photoCell.classList.add('has-photo');
+    const escapeHtml = (str = '') =>
+      String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const renderTable = () => {
+      const roleFilter = document.getElementById('roleFilter').value;
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tbody = document.getElementById('userTableBody');
+
+      const filtered = users
+        .map((u, idx) => ({ ...u, _idx: idx }))
+        .filter((u) => {
+          const matchRole = roleFilter === 'ALL' || u.role === roleFilter;
+          const matchKw =
+            !keyword ||
+            [u.empNo, u.name, u.userId, u.dept, u.position]
+              .filter(Boolean)
+              .some((v) => String(v).toLowerCase().includes(keyword));
+          return matchRole && matchKw;
+        });
+
+      document.getElementById('totalCount').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="padding:22px; color:#6b7280;">조회된 관리자/직원이 없습니다.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (u) => `
+          <tr>
+            <td>${escapeHtml(u.empNo)}</td>
+            <td><strong>${escapeHtml(u.name)}</strong></td>
+            <td>${escapeHtml(u.userId)}</td>
+            <td>${escapeHtml(u.dept)}${u.position ? ' / ' + escapeHtml(u.position) : ''}</td>
+            <td><span class="badge ${roleClass[u.role] || 'user'}">${roleLabel[u.role] || u.role}</span></td>
+            <td>
+              <div class="perm-tags">
+                ${(u.perms || []).map((p) => `<span class="perm-tag">${escapeHtml(p)}</span>`).join('')}
+              </div>
+            </td>
+            <td><span class="badge ${u.status === 'ACTIVE' ? 'active' : 'inactive'}">${u.status === 'ACTIVE' ? '활성' : '정지'}</span></td>
+            <td>
+              <button type="button" class="btn sm" onclick="editUser(${u._idx})">수정</button>
+              <button type="button" class="btn danger" onclick="deleteUser(${u._idx})">삭제</button>
+            </td>
+          </tr>`
+        )
+        .join('');
+    };
+
+    window.editUser = (idx) => {
+      const u = users[idx];
+      if (!u) return;
+      document.getElementById('editIndex').value = String(idx);
+      document.getElementById('empNo').value = u.empNo;
+      document.getElementById('userName').value = u.name;
+      document.getElementById('userId').value = u.userId;
+      document.getElementById('password').value = '';
+      document.getElementById('dept').value = u.dept;
+      document.getElementById('position').value = u.position || '';
+      document.getElementById('role').value = u.role;
+      document.getElementById('status').value = u.status;
+      document.getElementById('email').value = u.email || '';
+      document.getElementById('phone').value = u.phone || '';
+      setSelectedPerms(u.perms || []);
+      document.getElementById('formTitle').textContent = `관리자 / 직원 수정 (${u.name})`;
+      document.getElementById('saveBtn').textContent = '수정저장';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteUser = (idx) => {
+      const u = users[idx];
+      if (!u) return;
+      if (!confirm(`${u.name}(${u.empNo}) 계정을 삭제할까요?`)) return;
+      users.splice(idx, 1);
+      saveUsers();
+      renderTable();
+    };
+
+    document.getElementById('userForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editIdx = document.getElementById('editIndex').value;
+      const record = {
+        empNo: document.getElementById('empNo').value.trim(),
+        name: document.getElementById('userName').value.trim(),
+        userId: document.getElementById('userId').value.trim(),
+        dept: document.getElementById('dept').value.trim(),
+        position: document.getElementById('position').value.trim(),
+        role: document.getElementById('role').value,
+        status: document.getElementById('status').value,
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        perms: getSelectedPerms()
       };
-      reader.readAsDataURL(file);
+
+      if (editIdx === '') {
+        users.unshift(record);
+      } else {
+        users[Number(editIdx)] = record;
+      }
+
+      saveUsers();
+      renderTable();
+      resetForm();
     });
 
-    // PDF / 인쇄
-    document.getElementById('pdfBtn').addEventListener('click', () => window.print());
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+    document.getElementById('roleFilter').addEventListener('change', renderTable);
+    document.getElementById('searchInput').addEventListener('input', renderTable);
 
-    // 초기화
-    document.getElementById('resetBtn').addEventListener('click', () => {
-      if (!confirm('입력한 내용과 사진을 모두 초기화할까요?')) return;
-      document.querySelectorAll('[contenteditable="true"]').forEach((el) => { el.textContent = ''; });
-      document.querySelectorAll('.box-item').forEach((b) => b.setAttribute('aria-checked', 'false'));
-      photoInput.value = '';
-      photoPreview.removeAttribute('src');
-      photoCell.classList.remove('has-photo');
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(users, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'admin_users.json';
+      a.click();
+      URL.revokeObjectURL(url);
     });
+
+    renderTable();
   </script>
 </body>
 </html>
