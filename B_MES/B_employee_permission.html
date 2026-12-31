@@ -1,39 +1,741 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>B업체 | 직원권한관리</title>
-<style>
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{font-family:"Pretendard","Noto Sans KR","Malgun Gothic",Arial,sans-serif;background:#f5f8fd;color:#17223b}
-main{height:100dvh;padding:clamp(12px,3vw,32px);display:flex;flex-direction:column;gap:16px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #dfe7f2;padding:0 0 16px}
-h1{margin:0;font-size:clamp(20px,3vw,28px);color:#0b2f68}
-.actions{display:flex;gap:8px;align-items:center}
-a,button{display:inline-flex;justify-content:center;align-items:center;border:1px solid #dfe7f2;background:white;border-radius:8px;padding:10px 14px;font:inherit;font-size:14px;color:#0b2f68;text-decoration:none;cursor:pointer}
-button{background:#0b2f68;color:white;border-color:#0b2f68}
-[data-auth-gate]{margin:auto;max-width:calc(100% - 24px);width:480px;text-align:center;padding:24px;border:1px solid #dfe7f2;border-radius:12px;background:white;position:absolute;inset:0;height:max-content}
-@page{size:A4 portrait;margin:10mm}
-@media print{html,body{height:auto;overflow:visible;background:white}main{height:277mm;padding:0}.actions{display:none}}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>B업체 | 직원권한관리</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+      background-color: #eef1f5;
+      color: #111827;
+      padding: 20px 24px;
+      min-height: 100vh;
+    }
+
+    .page-wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0c224d;
+      line-height: 1.3;
+    }
+
+    .page-subtitle {
+      font-size: 12.5px;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #111827;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.span-2 {
+      grid-column: span 2;
+    }
+
+    .form-group.span-4 {
+      grid-column: span 4;
+    }
+
+    label.field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .req {
+      color: #dc2626;
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      font-size: 13px;
+      color: #111827;
+      background: #ffffff;
+    }
+
+    input::placeholder {
+      color: #9ca3af;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid #2563eb;
+      outline-offset: -1px;
+      border-color: #2563eb;
+    }
+
+    .perm-checks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 11px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    .perm-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .perm-item input[type="checkbox"] {
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .form-footer {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 5px;
+      border: 1px solid #334155;
+      background: #ffffff;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #f8fafc;
+    }
+
+    .btn.primary {
+      background: #0c224d;
+      border-color: #0c224d;
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: #16336e;
+    }
+
+    .btn.sm {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .btn.danger {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      background: #ffffff;
+      border-color: #dc2626;
+      color: #dc2626;
+    }
+
+    .btn.danger:hover {
+      background: #fef2f2;
+    }
+
+    .list-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid #d1d5db;
+      padding: 9px 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .badge.admin {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .badge.hr {
+      background: #e0e7ff;
+      color: #4338ca;
+    }
+
+    .badge.user {
+      background: #f1f5f9;
+      color: #334155;
+    }
+
+    .badge.active {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .badge.inactive {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .perm-tags {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .perm-tag {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 11px;
+      color: #334155;
+    }
+
+    @media (max-width: 960px) {
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .form-group.span-4 {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-group.span-2,
+      .form-group.span-4 {
+        grid-column: span 1;
+      }
+    }
+  
+    [hidden]{display:none!important}
+    .auth-gate{position:fixed;inset:0;margin:auto;width:min(480px,calc(100% - 32px));height:max-content;padding:24px;text-align:center;background:#fff;border:1px solid #dfe7f2;border-radius:12px;z-index:10}
+    .auth-gate p{margin:0 0 16px}
+    .auth-gate a{color:#0b2f68}
+    .auth-back{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+    @media screen{
+      html,body{width:100%;height:100%;overflow:hidden}
+      body{padding:0}
+      [data-auth-panel]{width:100%;height:100%;overflow:hidden;display:flex;justify-content:center;align-items:flex-start;padding:8px}
+      .screen-fit{flex:none;zoom:var(--fit,1)}
+    }
+    @media print{
+      [data-auth-panel]{display:block}
+      .auth-gate,.auth-back,[data-auth-logout]{display:none!important}
+      .screen-fit{zoom:1!important}
+    }
+
+    .auth-actions,.pager{display:flex;gap:8px;align-items:center}
+    .pager{justify-content:center;margin-top:8px;font-size:12px}
+    .pager button:disabled{opacity:.45;cursor:default}
+    @media screen{.screen-fit.page-wrap{width:1200px;max-width:none}.screen-fit .form-grid{grid-template-columns:repeat(4,1fr)}.screen-fit .form-group.span-2{grid-column:span 2}.screen-fit .form-group.span-4{grid-column:span 4}.table-wrap{overflow:visible}}
+
 </style>
 </head>
 <body>
-<section data-auth-gate>
-<p data-auth-notice role="status">로그인 권한을 확인하고 있습니다.</p>
-<a href="../index.html">로그인 화면으로 돌아가기</a>
+<section data-auth-gate class="auth-gate">
+  <p data-auth-notice role="status">로그인 권한을 확인하고 있습니다.</p>
+  <a href="../index.html">로그인 화면으로 돌아가기</a>
 </section>
-<main data-auth-panel hidden>
-<header>
-<h1>직원권한관리</h1>
-<div class="actions">
-<a href="index2.html">이전화면</a>
-<button type="button" data-auth-logout>로그아웃</button>
+<div data-auth-panel hidden>
+  <div class="page-wrap screen-fit">
+    <header class="page-header">
+      <div>
+        <h1 class="page-title">직원권한관리</h1>
+        <p class="page-subtitle">테스트 화면 · 브라우저에만 저장됩니다. 실제 로그인 계정 및 권한은 변경되지 않습니다.</p>
+      </div>
+      <div class="auth-actions"><a class="btn auth-back" href="index2.html">이전화면</a>
+      <button class="btn" type="button" data-auth-logout>로그아웃</button>
+<button type="button" class="btn" id="exportJsonBtn">JSON 내보내기</button></div>
+    </header>
+
+    <!-- 신규 관리자 / 직원 등록 -->
+    <section class="card">
+      <div class="card-title" id="formTitle">신규 관리자 / 직원 등록</div>
+      <form id="userForm">
+        <input type="hidden" id="editIndex" value="">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="field-label" for="empNo">사번 <span class="req">*</span></label>
+            <input type="text" id="empNo" placeholder="예: EMP-2026-01" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="userName">성명 <span class="req">*</span></label>
+            <input type="text" id="userName" placeholder="예: 홍길동" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="userId">로그인 ID <span class="req">*</span></label>
+            <input type="text" id="userId" placeholder="예: hr_admin" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="password">초기 비밀번호</label>
+            <input type="password" id="password" placeholder="DB 연동 후 사용" disabled autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="dept">부서 <span class="req">*</span></label>
+            <input type="text" id="dept" placeholder="예: 인사노무팀" required>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="position">직위 / 직책</label>
+            <input type="text" id="position" placeholder="예: 과장">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="role">권한 등급 <span class="req">*</span></label>
+            <select id="role" required>
+              <option value="ADMIN">시스템관리자</option>
+              <option value="HR" selected>인사담당자</option>
+              <option value="USER">일반직원</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="status">계정 상태</label>
+            <select id="status">
+              <option value="ACTIVE" selected>활성</option>
+              <option value="INACTIVE">정지</option>
+            </select>
+          </div>
+
+          <div class="form-group span-2">
+            <label class="field-label" for="email">이메일</label>
+            <input type="email" id="email" placeholder="name@company.co.kr">
+          </div>
+          <div class="form-group span-2">
+            <label class="field-label" for="phone">연락처</label>
+            <input type="text" id="phone" placeholder="010-0000-0000">
+          </div>
+
+          <div class="form-group span-4">
+            <label class="field-label">메뉴 접근 권한</label>
+            <div class="perm-checks" id="permChecks">
+              <label class="perm-item"><input type="checkbox" value="인사카드" checked> 인사카드</label>
+              <label class="perm-item"><input type="checkbox" value="근로계약서" checked> 근로계약서</label>
+              <label class="perm-item"><input type="checkbox" value="증명서발급" checked> 증명서발급</label>
+              <label class="perm-item"><input type="checkbox" value="급여·원천징수"> 급여·원천징수</label>
+              <label class="perm-item"><input type="checkbox" value="시스템관리"> 시스템관리</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="button" class="btn" id="cancelEditBtn">입력 초기화</button>
+          <button type="submit" class="btn primary" id="saveBtn">등록하기</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 등록된 관리자 / 직원 목록 -->
+    <section class="card">
+      <div class="list-toolbar">
+        <div class="card-title" style="border:none; margin:0; padding:0;">
+          등록된 관리자 / 직원 목록 (<span id="totalCount">0</span>명)
+        </div>
+        <div class="filter-group">
+          <select id="roleFilter">
+            <option value="ALL">전체 권한</option>
+            <option value="ADMIN">시스템관리자</option>
+            <option value="HR">인사담당자</option>
+            <option value="USER">일반직원</option>
+          </select>
+          <input type="text" id="searchInput" placeholder="성명·사번·부서 검색">
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 11%;">사번</th>
+              <th style="width: 10%;">성명</th>
+              <th style="width: 11%;">로그인 ID</th>
+              <th style="width: 14%;">부서 / 직위</th>
+              <th style="width: 11%;">권한</th>
+              <th style="width: 24%;">메뉴 권한</th>
+              <th style="width: 8%;">상태</th>
+              <th style="width: 11%;">관리</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+<div class="pager"><button class="btn sm" id="prevPage" type="button">이전</button><span id="pageStatus"></span><button class="btn sm" id="nextPage" type="button">다음</button></div>
+      </div>
+    </section>
+  </div>
+
 </div>
-</header>
-</main>
+  <script>
+    const STORAGE_KEY = 'daon_hs_staff_registration_2026_v1';
+
+    const defaultUsers = [
+  {
+    "empNo": "26A0101",
+    "name": "홍길동",
+    "userId": "emp26a0101",
+    "dept": "생산팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0101@example.invalid",
+    "phone": "010-****-0101",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0102",
+    "name": "성춘향",
+    "userId": "emp26a0102",
+    "dept": "품질팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0102@example.invalid",
+    "phone": "010-****-0102",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0103",
+    "name": "이몽룡",
+    "userId": "emp26a0103",
+    "dept": "가공팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0103@example.invalid",
+    "phone": "010-****-0103",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0104",
+    "name": "김방자",
+    "userId": "emp26a0104",
+    "dept": "기획팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0104@example.invalid",
+    "phone": "010-****-0104",
+    "perms": [
+      "인사카드"
+    ]
+  },
+  {
+    "empNo": "26A0105",
+    "name": "김사또",
+    "userId": "emp26a0105",
+    "dept": "고객지원팀",
+    "position": "사원",
+    "role": "USER",
+    "status": "ACTIVE",
+    "email": "emp26a0105@example.invalid",
+    "phone": "010-****-0105",
+    "perms": [
+      "인사카드"
+    ]
+  }
+];
+
+    const loadUsers = () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultUsers));
+          return [...defaultUsers];
+        }
+        return JSON.parse(raw);
+      } catch {
+        return [...defaultUsers];
+      }
+    };
+
+    let users = loadUsers();
+
+    const saveUsers = () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+    };
+
+    const roleLabel = { ADMIN: '시스템관리자', HR: '인사담당자', USER: '일반직원' };
+    const roleClass = { ADMIN: 'admin', HR: 'hr', USER: 'user' };
+
+    const getSelectedPerms = () =>
+      Array.from(document.querySelectorAll('#permChecks input[type="checkbox"]:checked')).map((el) => el.value);
+
+    const setSelectedPerms = (perms = []) => {
+      document.querySelectorAll('#permChecks input[type="checkbox"]').forEach((el) => {
+        el.checked = perms.includes(el.value);
+      });
+    };
+
+    const resetForm = () => {
+      document.getElementById('userForm').reset();
+      document.getElementById('editIndex').value = '';
+      document.getElementById('role').value = 'HR';
+      document.getElementById('status').value = 'ACTIVE';
+      document.getElementById('formTitle').textContent = '신규 관리자 / 직원 등록';
+      document.getElementById('saveBtn').textContent = '등록하기';
+      setSelectedPerms(['인사카드', '근로계약서', '증명서발급']);
+    };
+
+    const escapeHtml = (str = '') =>
+      String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    let page = 1;
+    const pageSize = 5;
+    const renderTable = () => {
+      const roleFilter = document.getElementById('roleFilter').value;
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const tbody = document.getElementById('userTableBody');
+
+      const filtered = users
+        .map((u, idx) => ({ ...u, _idx: idx }))
+        .filter((u) => {
+          const matchRole = roleFilter === 'ALL' || u.role === roleFilter;
+          const matchKw =
+            !keyword ||
+            [u.empNo, u.name, u.userId, u.dept, u.position]
+              .filter(Boolean)
+              .some((v) => String(v).toLowerCase().includes(keyword));
+          return matchRole && matchKw;
+        });
+
+      document.getElementById('totalCount').textContent = filtered.length;
+
+      const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      page = Math.min(page, pages);
+      document.getElementById('pageStatus').textContent = page + ' / ' + pages;
+      document.getElementById('prevPage').disabled = page <= 1;
+      document.getElementById('nextPage').disabled = page >= pages;
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="padding:22px; color:#6b7280;">조회된 관리자/직원이 없습니다.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.slice((page-1)*pageSize, page*pageSize)
+        .map(
+          (u) => `
+          <tr>
+            <td>${escapeHtml(u.empNo)}</td>
+            <td><strong>${escapeHtml(u.name)}</strong></td>
+            <td>${escapeHtml(u.userId)}</td>
+            <td>${escapeHtml(u.dept)}${u.position ? ' / ' + escapeHtml(u.position) : ''}</td>
+            <td><span class="badge ${roleClass[u.role] || 'user'}">${roleLabel[u.role] || u.role}</span></td>
+            <td>
+              <div class="perm-tags">
+                ${(u.perms || []).map((p) => `<span class="perm-tag">${escapeHtml(p)}</span>`).join('')}
+              </div>
+            </td>
+            <td><span class="badge ${u.status === 'ACTIVE' ? 'active' : 'inactive'}">${u.status === 'ACTIVE' ? '활성' : '정지'}</span></td>
+            <td>
+              <button type="button" class="btn sm" onclick="editUser(${u._idx})">수정</button>
+              <button type="button" class="btn danger" onclick="deleteUser(${u._idx})">삭제</button>
+            </td>
+          </tr>`
+        )
+        .join('');
+    };
+
+    window.editUser = (idx) => {
+      const u = users[idx];
+      if (!u) return;
+      document.getElementById('editIndex').value = String(idx);
+      document.getElementById('empNo').value = u.empNo;
+      document.getElementById('userName').value = u.name;
+      document.getElementById('userId').value = u.userId;
+      document.getElementById('password').value = '';
+      document.getElementById('dept').value = u.dept;
+      document.getElementById('position').value = u.position || '';
+      document.getElementById('role').value = u.role;
+      document.getElementById('status').value = u.status;
+      document.getElementById('email').value = u.email || '';
+      document.getElementById('phone').value = u.phone || '';
+      setSelectedPerms(u.perms || []);
+      document.getElementById('formTitle').textContent = `관리자 / 직원 수정 (${u.name})`;
+      document.getElementById('saveBtn').textContent = '수정저장';
+      document.getElementById('empNo').focus();
+    };
+
+    window.deleteUser = (idx) => {
+      const u = users[idx];
+      if (!u) return;
+      if (!confirm(`${u.name}(${u.empNo}) 계정을 삭제할까요?`)) return;
+      users.splice(idx, 1);
+      saveUsers();
+      renderTable();
+    };
+
+    document.getElementById('userForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editIdx = document.getElementById('editIndex').value;
+      const record = {
+        empNo: document.getElementById('empNo').value.trim(),
+        name: document.getElementById('userName').value.trim(),
+        userId: document.getElementById('userId').value.trim(),
+        dept: document.getElementById('dept').value.trim(),
+        position: document.getElementById('position').value.trim(),
+        role: document.getElementById('role').value,
+        status: document.getElementById('status').value,
+        email: document.getElementById('email').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        perms: getSelectedPerms()
+      };
+
+      if (editIdx === '') {
+        users.unshift(record);
+        page=1;
+      } else {
+        users[Number(editIdx)] = record;
+      }
+
+      saveUsers();
+      renderTable();
+      resetForm();
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+    document.getElementById('roleFilter').addEventListener('change', () => {page=1;renderTable();});
+    document.getElementById('searchInput').addEventListener('input', () => {page=1;renderTable();});
+    document.getElementById('prevPage').addEventListener('click', () => {if(page>1){page--;renderTable();}});
+    document.getElementById('nextPage').addEventListener('click', () => {page++;renderTable();});
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(users, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'admin_users.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    renderTable();
+  </script>
+<script>
+(() => {
+  const panel=document.querySelector('[data-auth-panel]');
+  const fit=panel.querySelector('.screen-fit');
+  let queued=false;
+  function resize(){
+    queued=false;
+    if(panel.hidden || matchMedia('print').matches) return;
+    fit.style.setProperty('--fit','1');
+    const w=fit.offsetWidth,h=fit.offsetHeight;
+    if(w && h) fit.style.setProperty('--fit',String(Math.min(1,(panel.clientWidth-16)/w,(panel.clientHeight-16)/h)));
+  }
+  function schedule(){if(!queued){queued=true;requestAnimationFrame(resize);}}
+  new MutationObserver(schedule).observe(panel,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(schedule).observe(fit,{childList:true,subtree:true,characterData:true});
+  window.addEventListener('resize',schedule);
+  window.addEventListener('afterprint',schedule);
+  schedule();
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../company_idle_v1.js"></script>
 </body>
