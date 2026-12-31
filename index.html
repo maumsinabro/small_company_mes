@@ -425,7 +425,7 @@
     async function redirectByCompany(userId) {
       const { data: profile, error } = await supabaseClient
         .from("profiles")
-        .select("company_id, is_active")
+        .select("company_id, is_active, is_system_admin, login_enabled, access_role")
         .eq("user_id", userId)
         .single();
 
@@ -438,6 +438,12 @@
       if (profile.is_active === false) {
         await supabaseClient.auth.signOut();
         throw new Error("사용이 중지된 계정입니다.");
+      }
+
+      if (profile.is_system_admin === true && profile.is_active === true &&
+          profile.login_enabled === true && profile.access_role === "admin") {
+        window.location.replace("company_select.html");
+        return;
       }
 
       const targetPage = COMPANY_MAIN_PAGES[profile.company_id];
