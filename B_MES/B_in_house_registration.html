@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사업자등록신청서 주요 기재 항목</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background-color: #f3f4f6;
+      color: #111827;
+      padding: 24px 16px;
+      line-height: 1.4;
+    }
+
+    .container {
+      max-width: 210mm;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      padding: 20px 24px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #111827;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border: 1px solid #111827;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #ffffff;
+      color: #111827;
+    }
+
+    .btn.primary {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .btn:hover {
+      opacity: 0.88;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #111827;
+      margin: 14px 0 6px;
+      padding-left: 8px;
+      border-left: 3px solid #111827;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      border: 1px solid #9ca3af;
+      padding: 7px 10px;
+      vertical-align: middle;
+    }
+
+    th {
+      background-color: #f9fafb;
+      font-weight: 700;
+      text-align: left;
+      width: 24%;
+      color: #111827;
+    }
+
+    td {
+      width: 76%;
+      background-color: #ffffff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: #111827;
+      padding: 5px 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 3px;
+      background-color: #ffffff;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #111827;
+      background-color: #f9fafb;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 46px;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      padding: 2px 0;
+    }
+
+    .radio-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 3px;
+    }
+
+    .inline-unit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inline-unit input {
+      width: 100px;
+      text-align: right;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .container {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        max-width: 100%;
+      }
+      .actions {
+        display: none !important;
+      }
+      input, select, textarea {
+        border: 1px solid #cbd5e1;
+        background: #ffffff !important;
+      }
+      th {
+        background: #f3f4f6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="actions">
+      <button type="button" class="btn" onclick="resetForm()">초기화</button>
+      <button type="button" class="btn" onclick="saveData()">임시저장</button>
+      <button type="button" class="btn primary" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+    </div>
+
+    <header class="header">
+      <h1>사업자등록신청서 주요 기재 항목</h1>
+    </header>
+
+    <form id="bizForm">
+      <div class="section-title">1. 기본 인적사항 및 사업장 정보</div>
+      <table>
+        <tr>
+          <th>상호 (회사명)</th>
+          <td>
+            <input type="text" id="companyName" value="JY AI SOLUTIONS" placeholder="예: JY AI SOLUTIONS 또는 주식회사 ○○○" />
+            <div class="hint">법인의 경우 '주식회사' 표기 위치(앞/뒤) 확정 후 동일하게 기재</div>
+          </td>
+        </tr>
+        <tr>
+          <th>사업자 유형</th>
+          <td>
+            <div class="radio-group">
+              <label><input type="radio" name="bizType" value="개인사업자" checked /> 개인사업자</label>
+              <label><input type="radio" name="bizType" value="1인 법인(주식회사)" /> 1인 법인(주식회사)</label>
+              <label><input type="radio" name="bizType" value="기타 법인" /> 기타 법인</label>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>대표자 성명 / 연락처</th>
+          <td>
+            <div class="grid-2">
+              <input type="text" id="ceoName" placeholder="대표자 성명" />
+              <input type="text" id="ceoPhone" placeholder="연락처 (예: 010-0000-0000)" />
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>사업장 소재지</th>
+          <td>
+            <input type="text" id="address" placeholder="임대차계약서상 도로명 주소 및 동·호수 정확히 기재" />
+          </td>
+        </tr>
+      </table>
+
+      <div class="section-title">2. 업태 · 종목 및 과세유형</div>
+      <table>
+        <tr>
+          <th>주업종 (핵심 사업)</th>
+          <td>
+            <div class="grid-2">
+              <input type="text" id="mainBizCat" value="정보통신업" placeholder="주업태" />
+              <input type="text" id="mainBizItem" value="응용 소프트웨어 개발 및 공급업" placeholder="주종목" />
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>부업종 (교육서비스)</th>
+          <td>
+            <div class="grid-2">
+              <input type="text" id="subBizCat" value="교육 서비스업" placeholder="부업태" />
+              <input type="text" id="subBizItem" value="기타 교육지원 서비스업" placeholder="부종목" />
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>추가 고려 업종 (선택)</th>
+          <td>
+            <textarea id="extraBiz" placeholder="예: 정보통신업 / 컴퓨터 프로그래밍 서비스업, 경영·상담 서비스업, 출판·영상 제작 등"></textarea>
+          </td>
+        </tr>
+        <tr>
+          <th>과세 유형</th>
+          <td>
+            <div class="radio-group">
+              <label><input type="radio" name="taxType" value="일반과세자" checked /> 일반과세자</label>
+              <label><input type="radio" name="taxType" value="간이과세자" /> 간이과세자</label>
+              <label><input type="radio" name="taxType" value="과세·면세 겸영사업자" /> 과세·면세 겸영사업자</label>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <div class="section-title">3. 개업 정보 및 기타 사항</div>
+      <table>
+        <tr>
+          <th>개업연월일</th>
+          <td>
+            <input type="date" id="openDate" style="max-width: 200px;" />
+          </td>
+        </tr>
+        <tr>
+          <th>종업원 수 / 전용면적</th>
+          <td>
+            <div class="grid-2">
+              <div class="inline-unit">
+                <span>종업원 수:</span>
+                <input type="number" id="empCount" value="0" min="0" />
+                <span>명 (대표자 제외)</span>
+              </div>
+              <div class="inline-unit">
+                <span>사업장 면적:</span>
+                <input type="number" id="areaSize" step="0.1" min="0" placeholder="0.0" />
+                <span>㎡</span>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>비고 / 메모</th>
+          <td>
+            <textarea id="memo" placeholder="임대인 정보, 정관 목적 반영 사항, 세무서 방문 예정일 등 메모"></textarea>
+          </td>
+        </tr>
+      </table>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'biz_registration_form_v1';
+
+    function saveData() {
+      const data = {
+        companyName: document.getElementById('companyName').value,
+        bizType: document.querySelector('input[name="bizType"]:checked')?.value || '',
+        ceoName: document.getElementById('ceoName').value,
+        ceoPhone: document.getElementById('ceoPhone').value,
+        address: document.getElementById('address').value,
+        mainBizCat: document.getElementById('mainBizCat').value,
+        mainBizItem: document.getElementById('mainBizItem').value,
+        subBizCat: document.getElementById('subBizCat').value,
+        subBizItem: document.getElementById('subBizItem').value,
+        extraBiz: document.getElementById('extraBiz').value,
+        taxType: document.querySelector('input[name="taxType"]:checked')?.value || '',
+        openDate: document.getElementById('openDate').value,
+        empCount: document.getElementById('empCount').value,
+        areaSize: document.getElementById('areaSize').value,
+        memo: document.getElementById('memo').value
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      alert('작성 내용이 브라우저에 임시저장되었습니다.');
+    }
+
+    function loadData() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data.companyName !== undefined) document.getElementById('companyName').value = data.companyName;
+        if (data.bizType) {
+          const r = document.querySelector(`input[name="bizType"][value="${data.bizType}"]`);
+          if (r) r.checked = true;
+        }
+        if (data.ceoName !== undefined) document.getElementById('ceoName').value = data.ceoName;
+        if (data.ceoPhone !== undefined) document.getElementById('ceoPhone').value = data.ceoPhone;
+        if (data.address !== undefined) document.getElementById('address').value = data.address;
+        if (data.mainBizCat !== undefined) document.getElementById('mainBizCat').value = data.mainBizCat;
+        if (data.mainBizItem !== undefined) document.getElementById('mainBizItem').value = data.mainBizItem;
+        if (data.subBizCat !== undefined) document.getElementById('subBizCat').value = data.subBizCat;
+        if (data.subBizItem !== undefined) document.getElementById('subBizItem').value = data.subBizItem;
+        if (data.extraBiz !== undefined) document.getElementById('extraBiz').value = data.extraBiz;
+        if (data.taxType) {
+          const t = document.querySelector(`input[name="taxType"][value="${data.taxType}"]`);
+          if (t) t.checked = true;
+        }
+        if (data.openDate !== undefined) document.getElementById('openDate').value = data.openDate;
+        if (data.empCount !== undefined) document.getElementById('empCount').value = data.empCount;
+        if (data.areaSize !== undefined) document.getElementById('areaSize').value = data.areaSize;
+        if (data.memo !== undefined) document.getElementById('memo').value = data.memo;
+      } catch (e) {
+        console.error('데이터 불러오기 오류:', e);
+      }
+    }
+
+    function resetForm() {
+      if (!confirm('입력한 내용을 모두 초기화하시겠습니까?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('bizForm').reset();
+    }
+
+    window.addEventListener('DOMContentLoaded', loadData);
+  </script>
+</body>
+</html>
