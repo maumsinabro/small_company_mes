@@ -15,8 +15,6 @@ dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);paddin
 .document-head,.document-footer{font-size:9px;color:#555;display:flex;justify-content:space-between}
 .resume-page{padding:10mm 12mm 9mm;color:#222;display:flex;flex-direction:column}
 .resume-page h1{font-size:24px;letter-spacing:12px;text-align:center;margin:6px 0 8px;padding-bottom:5px;border-bottom:2px solid #222}
-.employee-line{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:3px}
-.employee-line #employeeNumber{font-weight:600;min-width:90px}
 .resume-page section{margin-top:7px}
 .resume-page h2{font-size:12px;font-weight:700;color:#111;margin-bottom:3px}
 .resume-page th,.resume-page td{border:1px solid #333;padding:2px 4px;height:26px;font-size:11px;line-height:1.2}
@@ -50,16 +48,72 @@ dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);paddin
 }
 @media screen{.resume-page input:disabled + .print-value,.resume-page textarea:disabled + .print-value,.resume-page select:disabled + .print-value{display:block;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2}.resume-page input:disabled:not([type=hidden]),.resume-page textarea:disabled,.resume-page select:disabled{display:none!important}}
 @media print{body.print-denied #panel{display:none!important}}
+
+/* v2 — table-text-style: 모든 표 문자 가로·세로 가운데, 순수 검정색 */
+table th,table td{color:#000000!important;text-align:center!important;vertical-align:middle!important}
+table th *,table td *{color:#000000!important;text-align:center!important;-webkit-text-fill-color:#000000!important}
+table input,table textarea,table select,table .print-value{color:#000000!important;text-align:center!important;-webkit-text-fill-color:#000000!important;opacity:1}
+table input::placeholder,table textarea::placeholder{color:#000000!important;opacity:1}
+table th button,table td button{justify-content:center}
+table th .photo-box,table td .photo-box{align-items:center;justify-content:center}
+table .print-value{overflow-wrap:anywhere;word-break:normal}
+/* 정상 조회 메시지는 표시하거나 공간을 차지하지 않으며 오류만 독립 알림으로 표시 */
+#status[hidden]{display:none!important}
+#status:not([hidden]){position:fixed;z-index:100;bottom:16px;left:50%;transform:translateX(-50%);max-width:min(600px,calc(100vw - 24px));width:max-content;height:auto;min-height:0;margin:0;padding:10px 14px;border-radius:6px;border:1px solid #d3a7ad;background:#fff4f5;white-space:normal;text-align:center;box-shadow:0 3px 12px #0002;overflow:visible}
+/* 확대 화면 — 문서의 인쇄 규격은 변경하지 않음 */
+@media screen{
+ html,body{width:100%;height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+ body{background:#edf0f3}
+ #panel{display:block;width:100%;height:auto;min-height:100vh;padding:16px 20px 32px;overflow:visible}
+ #panel[hidden]{display:none!important}
+ .screen-fit{width:min(1100px,100%);margin:0 auto;zoom:1!important}
+ .toolbar{width:100%;position:sticky;top:0;z-index:5;padding:10px 14px;border-radius:6px;box-shadow:0 2px 8px #0001;gap:8px}
+ .toolbar .button,.toolbar button{padding:8px 15px;font-size:14px;min-height:36px}
+ .resume-page{width:100%;height:auto;min-height:297mm;margin:12px auto 0;padding:26px 38px 24px;overflow:visible;display:flex;flex-direction:column}
+ .document-head,.document-footer{font-size:12px}
+ .resume-page h1{font-size:30px;margin:10px 0 12px;padding-bottom:10px}
+ .resume-page section{margin-top:16px}
+ .resume-page h2{font-size:15px;margin-bottom:6px}
+ .resume-page table{font-size:14px;width:100%;table-layout:fixed}
+ .resume-page th,.resume-page td{height:36px;padding:6px 7px;font-size:14px;line-height:1.4;overflow:visible;word-break:normal;overflow-wrap:anywhere}
+ .resume-page th{background:#f2f4f7}
+ .resume-page .personal th,.resume-page .personal td{height:39px}
+ .resume-page .personal td[colspan="5"]{height:39px}
+ .resume-page .print-value{font-size:14px;line-height:1.4}
+ .resume-page .photo-cell{padding:2px!important}
+ .resume-page .photo-box{height:142px;font-size:13px}
+ .document-footer{margin-top:25px;padding-top:10px}
+}
+@media screen and (max-width:700px){
+ #panel{padding:8px 8px 20px}
+ .toolbar{padding:7px 8px;gap:4px;flex-wrap:wrap}
+ .toolbar .button,.toolbar button{font-size:12px;padding:7px 10px;min-width:0}
+ .toolbar-nav{padding-left:4px}
+ .resume-page{padding:14px 9px 18px;min-height:0;margin-top:8px}
+ .document-head,.document-footer{font-size:10px}
+ .resume-page h1{font-size:25px}
+ .resume-page h2{font-size:13px}
+ .resume-page section{margin-top:13px}
+ .resume-page th,.resume-page td{font-size:11px;line-height:1.3;padding:3px 2px;height:32px}
+ .resume-page .personal th,.resume-page .personal td{height:34px}
+ .resume-page .print-value{font-size:11px;line-height:1.3}
+ .resume-page .photo-box{height:105px;font-size:10px}
+}
+@media print{
+ .toolbar,#status{display:none!important}
+ table th,table td,table th *,table td *{color:#000000!important;text-align:center!important;vertical-align:middle!important;-webkit-text-fill-color:#000000!important}
+}
+
 </style></head><body>
 <section id="gate" class="auth-gate"><p id="authNotice" role="status">로그인 권한을 확인하고 있습니다.</p><a href="../index.html">로그인 화면으로 돌아가기</a></section>
 <main id="panel" hidden><div class="screen-fit" id="fit">
 <div class="toolbar no-print" aria-label="개인정보(이력) 조회">
 <div class="toolbar-actions"><button type="button" id="findBtn">조회</button><button type="button" id="pdfBtn" class="primary">PDF 변환</button></div>
 <div class="toolbar-nav"><a class="button" href="index2.html" id="backBtn">이전화면</a></div></div>
-<div id="status" class="status no-print" role="status" aria-live="polite"></div>
+<div id="status" class="status no-print" role="alert" aria-live="assertive" hidden></div>
 <input id="empCode" type="hidden" data-field="employee_code" aria-label="직원번호">
 
-<article id="resumePage" class="resume-page"><div class="document-head">B업체 · 인사관리시스템</div><h1>이 력 서</h1><div class="employee-line"><span>직원번호</span><span id="employeeNumber"></span></div><section><h2>1. 인적사항</h2><table class="personal">
+<article id="resumePage" class="resume-page"><div class="document-head">B업체 · 인사관리시스템</div><h1>이 력 서</h1><section><h2>1. 인적사항</h2><table class="personal">
       <colgroup>
         <col style="width: 17%;">
         <col style="width: 10%;">
@@ -264,7 +318,7 @@ let client,active=false,leaving=false,busy=false,mode='blank',current=null,dirty
 let pageSize=6,pendingHireDate='',rights={};
 const allowed=k=>rights[k]===true;
 const canEdit=()=>false;
-function status(s,error=false){$('status').textContent=s;$('status').title=s;$('status').classList.toggle('error',error);}
+function status(s,error=false){const notice=$('status');notice.hidden=!error||!s;notice.textContent=error?s:'';notice.title=error?s:'';notice.classList.toggle('error',!!error);}
 function hasOverflow(row){return !!row&&Object.entries(groups).some(([g,cfg])=>Array.isArray(row[g])&&row[g].length>cfg.rows);}
 function applyControls(){
  fields.forEach(el=>{el.disabled=true;});
@@ -281,9 +335,9 @@ function load(row){
  clear();current=row;mode='view';mainKeys.forEach(k=>set(k,row[k]));fieldMap.get('phone').placeholder=row.phone_masked&&!row.phone?row.phone_masked:'';
  for(const [g,cfg] of Object.entries(groups)){const arr=Array.isArray(row[g])?row[g]:[];arr.slice(0,cfg.rows).forEach((r,i)=>cfg.keys.forEach(k=>set(g+'.'+i+'.'+k,r[k])));}
  displayPhoto(row.photo_data);dirty=false;syncPrint();applyControls();wrapText();
- if(hasOverflow(row))status('기존 이력 항목이 새 A4 행 수를 초과합니다. 원본 보존을 위해 수정 및 PDF를 제한합니다.',true);else status(row.is_active?row.employee_code+' · 조회 완료':'비활성화된 직원 기록입니다.');
+ if(hasOverflow(row))status('이력 항목이 A4 양식의 행 수를 초과했습니다. 데이터 보존을 위해 PDF 출력을 제한합니다.',true);else if(!row.is_active)status('비활성화된 직원 기록입니다.',true);else status('');
 }
-function syncPrint(){$('employeeNumber').textContent=fieldMap.get('employee_code').value||(mode==='new'?'저장 시 자동 발급':'');fields.forEach(el=>{const span=el.nextElementSibling;if(span?.classList.contains('print-value'))span.textContent=el.value||(el.dataset.field==='phone'&&current?.phone_masked?current.phone_masked:'');});}
+function syncPrint(){fields.forEach(el=>{const span=el.nextElementSibling;if(span?.classList.contains('print-value'))span.textContent=el.value||(el.dataset.field==='phone'&&current?.phone_masked?current.phone_masked:'');});}
 function askDiscard(){return !dirty||confirm('저장하지 않은 변경사항을 취소할까요?');}
 function assertSession(){if(!active||leaving)throw new Error('다시 로그인해 주세요.');if(checkIdle())throw new Error('세션이 만료되었습니다.');}
 async function rpc(action,payload={}){
@@ -308,7 +362,7 @@ $('findBtn').addEventListener('click',()=>{if(!active||busy||!allowed('read'))re
 $('pdfBtn').addEventListener('click',()=>{if(active&&!busy&&allowed('read')&&allowed('pdf')&&mode==='view'&&current&&!hasOverflow(current)){syncPrint();window.print();}});
 $('closeLookup').addEventListener('click',closeLookup);$('lookup').addEventListener('cancel',()=>{});$('reloadBtn').addEventListener('click',()=>run(reloadList));$('searchInput').addEventListener('input',()=>{page=0;drawList();});$('prevBtn').addEventListener('click',()=>{page--;drawList();});$('nextBtn').addEventListener('click',()=>{page++;drawList();});
 let scheduled=false;
-function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if($('panel').hidden||matchMedia('print').matches)return;const fit=$('fit');const z=Math.min(1,Math.max(.01,($('panel').clientWidth-16)/fit.offsetWidth),Math.max(.01,($('panel').clientHeight-16)/fit.offsetHeight));fit.style.setProperty('--fit',String(z));if($('lookup').open)drawList();});}
+function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;if($('panel').hidden||matchMedia('print').matches)return;const fit=$('fit');fit.style.removeProperty('--fit');if($('lookup').open)drawList();});}
 window.addEventListener('resize',schedule);window.addEventListener('afterprint',schedule);window.addEventListener('beforeprint',()=>{syncPrint();document.body.classList.toggle('print-denied',!active||!allowed('pdf')||mode!=='view'||!current||hasOverflow(current));});
 function hide(message){active=false;rights={};epoch++;clearInterval(timer);closeLookup();clear();$('panel').hidden=true;$('gate').hidden=false;$('authNotice').textContent=message;}
 async function logout(reason){if(leaving)return;leaving=true;hide(reason==='idle'?'5분 동안 사용하지 않아 자동 로그아웃합니다.':'로그아웃 중입니다.');try{if(client)await Promise.race([client.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,2500))]);}catch(_){}finally{try{localStorage.removeItem(STORAGE_KEY);}catch(_){}location.replace('../index.html?reason='+reason);}}
@@ -322,7 +376,7 @@ async function init(){try{
  if(cap.error||cap.data?.permissions?.read!==true){hide('인사관리 접근 권한이 없습니다.');return;}
  rights=cap.data.permissions;
  client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!leaving){leaving=true;hide('로그아웃되었습니다.');location.replace('../index.html?reason=logout');}});
- lastActivity=Date.now();active=true;$('gate').hidden=true;$('panel').hidden=false;clear();status('조회 버튼으로 등록된 직원을 확인하세요.');schedule();
+ lastActivity=Date.now();active=true;$('gate').hidden=true;$('panel').hidden=false;clear();status('');schedule();
  timer=setInterval(checkIdle,1000);for(const event of ['pointerdown','pointermove','keydown','touchstart','wheel','click','input','scroll'])document.addEventListener(event,e=>{if(e.isTrusted&&active&&!checkIdle())lastActivity=Date.now();},{capture:true,passive:true});
  for(const event of ['focus','pageshow','visibilitychange'])window.addEventListener(event,checkIdle);
  }catch(e){hide(e.message||'인증 확인에 실패했습니다.');}}
