@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>김방자 - 이력서</title>
+  <style>
+    /* 기본 설정 */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif;
+      background-color: #f4f4f4;
+      color: #222;
+      padding: 16px 20px 24px;
+      line-height: 1.3;
+    }
+
+    /* 상단 제어바 (인쇄 시 숨김) */
+    .toolbar {
+      width: 210mm;
+      margin: 0 auto 12px;
+      padding: 8px 12px;
+      background: #ffffff;
+      border: 1px solid #d0d7de;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn {
+      border: 1px solid #333;
+      background: #fff;
+      color: #111;
+      padding: 5px 11px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      background: #1f2937;
+      color: #fff;
+      border-color: #1f2937;
+    }
+
+    /* A4 용지 컨테이너 */
+    .resume-page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background-color: #ffffff;
+      padding: 11mm 12mm;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    /* 제목 */
+    .resume-title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      letter-spacing: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #222;
+    }
+
+    /* 섹션 제목 */
+    .section-title {
+      font-size: 12px;
+      font-weight: bold;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      color: #111;
+    }
+
+    /* 테이블 공통 스타일 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid #333;
+      padding: 4px 6px;
+      vertical-align: middle;
+      height: 24px;
+      word-break: break-all;
+    }
+
+    th {
+      background-color: #f2f4f7;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    td {
+      text-align: center;
+    }
+
+    .text-left {
+      text-align: left;
+    }
+
+    [contenteditable="true"]:focus {
+      outline: 2px solid #2563eb;
+      outline-offset: -2px;
+      background-color: #f8fbff;
+    }
+
+    /* 사진 칸 */
+    .photo-cell {
+      width: 30mm;
+      height: 40mm;
+      padding: 0;
+      text-align: center;
+      vertical-align: middle;
+      font-size: 11px;
+      color: #666;
+      background-color: #fafafa;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .photo-cell img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .photo-cell.has-photo img {
+      display: block;
+    }
+
+    .photo-cell.has-photo .photo-placeholder {
+      display: none;
+    }
+
+    /* 체크박스 그룹 */
+    .checkbox-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .checkbox-group.tight {
+      gap: 6px;
+      font-size: 10.5px;
+    }
+
+    .box-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .square {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 10px;
+      height: 10px;
+      border: 1px solid #333;
+      background-color: #fff;
+      font-size: 9px;
+      font-weight: bold;
+      line-height: 1;
+    }
+
+    .box-item[aria-checked="true"] .square::after {
+      content: "✓";
+    }
+
+    /* 인쇄 스타일 */
+    @page {
+      size: A4 portrait;
+      margin: 7mm 8mm;
+    }
+
+    @media print {
+      body {
+        background-color: #fff;
+        padding: 0;
+      }
+
+      .toolbar,
+      .no-print {
+        display: none !important;
+      }
+
+      .resume-page {
+        width: 100%;
+        min-height: auto;
+        max-height: 282mm;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        overflow: hidden;
+      }
+
+      th {
+        background-color: #f2f4f7 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      [contenteditable="true"]:focus {
+        outline: none;
+        background: transparent;
+      }
+    }
+  </style>
+</head>
+<body data-employee-id="26A0104">
+  <div class="toolbar no-print">
+    <span>셀 클릭 입력 · 체크박스/사진 칸 클릭 가능 (A4 1장 인쇄/PDF 기준)</span>
+    <div class="toolbar-actions">
+      <button type="button" class="btn" id="resetBtn">초기화</button>
+      <button type="button" class="btn primary" id="pdfBtn">PDF / 인쇄</button>
+    </div>
+  </div>
+
+  <div class="resume-page" id="resumePage">
+    <h1 class="resume-title">이력서</h1>
+
+    <!-- 1. 인적사항 -->
+    <div class="section-title">1. 인적사항</div>
+    <table>
+      <colgroup>
+        <col style="width: 17%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+        <col style="width: 22%;">
+        <col style="width: 12%;">
+        <col style="width: 29%;">
+      </colgroup>
+      <tbody>
+        <tr>
+          <td rowspan="4" class="photo-cell" id="photoCell" title="클릭하여 사진 업로드">
+            <input type="file" id="photoInput" accept="image/*" hidden>
+            <img id="photoPreview" alt="사진">
+            <div class="photo-placeholder">사   진<br>(3㎝ x 4㎝)</div>
+          </td>
+          <th rowspan="2">성   명</th>
+          <th>한   글</th>
+          <td class="text-left" contenteditable="true">김방자</td>
+          <th>한   문</th>
+          <td class="text-left" contenteditable="true">金邦子</td>
+        </tr>
+        <tr>
+          <th>영   문</th>
+          <td class="text-left" contenteditable="true">Kim Bang-ja</td>
+          <th>생년월일</th>
+          <td class="text-left" contenteditable="true">1993.12.02</td>
+        </tr>
+        <tr>
+          <th rowspan="2">연락처</th>
+          <th>자   택</th>
+          <td class="text-left" contenteditable="true">미등록</td>
+          <th>E - mail</th>
+          <td class="text-left" contenteditable="true">emp26a0104@example.invalid</td>
+        </tr>
+        <tr>
+          <th>휴대폰</th>
+          <td class="text-left" contenteditable="true">010-****-0104</td>
+          <th>성별</th>
+          <td>
+            <div class="checkbox-group" role="radiogroup" aria-label="성별">
+              <button type="button" class="box-item" role="radio" aria-checked="true"><span class="square"></span> 남</button>
+              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 여</button>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>주   소</th>
+          <td colspan="5" class="text-left" contenteditable="true">경남 창원시 진해구 (상세주소 미등록)</td>
+        </tr>
+        <tr>
+          <th>병   역</th>
+          <td colspan="3">
+            <div class="checkbox-group" role="radiogroup" aria-label="병역">
+              <button type="button" class="box-item" role="radio" aria-checked="true"><span class="square"></span> 필</button>
+              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 미필</button>
+              <button type="button" class="box-item" role="radio" aria-checked="false"><span class="square"></span> 면제</button>
+            </div>
+          </td>
+          <th>면제사유</th>
+          <td class="text-left" contenteditable="true"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 2. 학력사항 -->
+    <div class="section-title">2. 학력사항</div>
+    <table>
+      <colgroup>
+        <col style="width: 15%;">
+        <col style="width: 21%;">
+        <col style="width: 14%;">
+        <col style="width: 14%;">
+        <col style="width: 21%;">
+        <col style="width: 15%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>학교명</th>
+          <th>전   공</th>
+          <th>입학일자</th>
+          <th>졸업일자</th>
+          <th>졸업구분</th>
+          <th>소재지</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td contenteditable="true">푸른샘고</td>
+          <td contenteditable="true">인문계</td>
+          <td contenteditable="true">2009.03.02</td>
+          <td contenteditable="true">2012.02.09</td>
+          <td>
+            <div class="checkbox-group tight">
+              <button type="button" class="box-item" aria-checked="true"><span class="square"></span> 졸업</button>
+              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 예정</button>
+            </div>
+          </td>
+          <td contenteditable="true">진해</td>
+        </tr>
+        <tr>
+          <td contenteditable="true">경남미래대</td>
+          <td contenteditable="true">경영학</td>
+          <td contenteditable="true">2014.03.03</td>
+          <td contenteditable="true">2018.02.14</td>
+          <td>
+            <div class="checkbox-group tight">
+              <button type="button" class="box-item" aria-checked="true"><span class="square"></span> 졸업</button>
+              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 예정</button>
+              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 수료</button>
+            </div>
+          </td>
+          <td contenteditable="true">창원</td>
+        </tr>
+        <tr>
+          <td>대학원</td>
+          <td contenteditable="true"></td>
+          <td contenteditable="true"></td>
+          <td contenteditable="true"></td>
+          <td>
+            <div class="checkbox-group tight">
+              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 졸업</button>
+              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 예정</button>
+              <button type="button" class="box-item" aria-checked="false"><span class="square"></span> 수료</button>
+            </div>
+          </td>
+          <td contenteditable="true"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- 3. 자격사항 -->
+    <div class="section-title">3. 자격사항</div>
+    <table>
+      <colgroup>
+        <col style="width: 38%;">
+        <col style="width: 16%;">
+        <col style="width: 18%;">
+        <col style="width: 28%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>자격증명</th>
+          <th>등   급</th>
+          <th>취 득 일</th>
+          <th>발급기관</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td contenteditable="true">컴퓨터활용능력</td><td contenteditable="true">1급</td><td contenteditable="true">2018.08.17</td><td contenteditable="true">대한상공회의소</td></tr>
+        <tr><td contenteditable="true">전산회계</td><td contenteditable="true">1급</td><td contenteditable="true">2020.12.23</td><td contenteditable="true">한국세무사회</td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      </tbody>
+    </table>
+
+    <!-- 4. 가족사항 -->
+    <div class="section-title">4. 가족사항</div>
+    <table>
+      <colgroup>
+        <col style="width: 14%;">
+        <col style="width: 44%;">
+        <col style="width: 22%;">
+        <col style="width: 10%;">
+        <col style="width: 10%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>이름</th>
+          <th>주소</th>
+          <th>연락처</th>
+          <th>성별</th>
+          <th>동거</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td contenteditable="true">김영호</td><td contenteditable="true">별도 거주</td><td contenteditable="true">010-****-9104</td><td contenteditable="true">남</td><td contenteditable="true">아니오</td></tr>
+        <tr><td contenteditable="true">정미숙</td><td contenteditable="true">별도 거주</td><td contenteditable="true">미등록</td><td contenteditable="true">여</td><td contenteditable="true">아니오</td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      </tbody>
+    </table>
+
+    <!-- 5. 어학능력 -->
+    <div class="section-title">5. 어학능력</div>
+    <table>
+      <colgroup>
+        <col style="width: 20%;">
+        <col style="width: 40%;">
+        <col style="width: 20%;">
+        <col style="width: 20%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>외국어명</th>
+          <th>시 험 명</th>
+          <th>응시년월</th>
+          <th>점   수</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td contenteditable="true">영어</td><td contenteditable="true">TOEIC</td><td contenteditable="true">2022.11</td><td contenteditable="true">720</td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+        <tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
+      </tbody>
+    </table>
+
+    <!-- 6. 경력사항 -->
+    <div class="section-title">6. 경력사항</div>
+    <table>
+      <colgroup>
+        <col style="width: 20%;">
+        <col style="width: 12%;">
+        <col style="width: 22%;">
+        <col style="width: 20%;">
+        <col style="width: 10%;">
+        <col style="width: 16%;">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>근무처(회사명)</th>
+          <th>직   위</th>
+          <th>담당업무</th>
+          <th>재직기간</th>
+          <th>근무개월</th>
+          <th>이직사유</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td contenteditable="true">(주)다온HS</td><td contenteditable="true">사원</td><td contenteditable="true">생산계획</td><td contenteditable="true">2026.01~현재</td><td contenteditable="true">12</td><td contenteditable="true">재직 중</td></tr>
+        <tr><td contenteditable="true">서진산업서비스</td><td contenteditable="true">사원</td><td contenteditable="true">생산계획 지원</td><td contenteditable="true">2023.01~2025.12</td><td contenteditable="true">36</td><td contenteditable="true">이직</td></tr>
+        <tr><td contenteditable="true">나래솔루션</td><td contenteditable="true">사원</td><td contenteditable="true">사무 및 문서관리</td><td contenteditable="true">2018.03~2022.12</td><td contenteditable="true">58</td><td contenteditable="true">이직</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    // 체크박스 토글 (라디오 그룹은 단일 선택)
+    document.querySelectorAll('.box-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const group = btn.closest('[role="radiogroup"]');
+        const next = btn.getAttribute('aria-checked') !== 'true';
+        if (group) {
+          group.querySelectorAll('.box-item').forEach((b) => b.setAttribute('aria-checked', 'false'));
+        }
+        btn.setAttribute('aria-checked', String(next));
+      });
+    });
+
+    // 사진 업로드
+    const photoCell = document.getElementById('photoCell');
+    const photoInput = document.getElementById('photoInput');
+    const photoPreview = document.getElementById('photoPreview');
+
+    photoCell.addEventListener('click', () => photoInput.click());
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        photoPreview.src = ev.target.result;
+        photoCell.classList.add('has-photo');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // PDF / 인쇄
+    document.getElementById('pdfBtn').addEventListener('click', () => window.print());
+
+    // 초기화
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('입력한 내용과 사진을 모두 초기화할까요?')) return;
+      document.querySelectorAll('[contenteditable="true"]').forEach((el) => { el.textContent = ''; });
+      document.querySelectorAll('.box-item').forEach((b) => b.setAttribute('aria-checked', 'false'));
+      photoInput.value = '';
+      photoPreview.removeAttribute('src');
+      photoCell.classList.remove('has-photo');
+    });
+  </script>
+</body>
+</html>
