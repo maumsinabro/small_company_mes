@@ -200,6 +200,139 @@
         print-color-adjust: exact;
       }
     }
+
+    /* v1 — 표 문자 서식 관리: 가로·세로 가운데, 순수 검정색 */
+    table th, table td {
+      color: #000000 !important;
+      text-align: center !important;
+      vertical-align: middle !important;
+      overflow-wrap: anywhere;
+    }
+    table th *, table td * {
+      color: #000000 !important;
+      text-align: center !important;
+      -webkit-text-fill-color: #000000 !important;
+    }
+    table input, table select, table textarea {
+      opacity: 1;
+      min-width: 0;
+    }
+    table input::placeholder, table textarea::placeholder {
+      color: #000000 !important;
+      opacity: 1;
+    }
+    table input[type="date"]::-webkit-datetime-edit {
+      text-align: center;
+    }
+    .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: center;
+    }
+    .radio-group, .inline-unit {
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .radio-group label { justify-content: center; }
+    .inline-unit input { max-width: 100%; }
+    .print-value { display: none; }
+
+    /* 화면 시인성: 인쇄 규격과 분리 */
+    @media screen {
+      html, body {
+        width: 100%;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+      body { padding: 16px 20px 32px; }
+      .container {
+        width: 100%;
+        max-width: 1100px;
+        min-height: 297mm;
+        padding: 26px 38px 24px;
+      }
+      .actions {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .btn { font-size: 14px; padding: 8px 15px; min-height: 36px; }
+      .header { justify-content: center; text-align: center; }
+      .header h1 { font-size: 30px; }
+      .section-title { font-size: 15px; margin: 16px 0 6px; }
+      table { font-size: 14px; table-layout: fixed; margin-bottom: 20px; }
+      th, td { padding: 8px 10px; min-height: 42px; }
+      table input[type="text"], table input[type="date"], table input[type="number"],
+      table select, table textarea, .radio-group label {
+        font-size: 14px;
+      }
+      table input[type="text"], table input[type="date"], table input[type="number"],
+      table select, table textarea {
+        padding: 7px 8px;
+        min-height: 36px;
+      }
+      table textarea {
+        min-height: 64px;
+        field-sizing: content;
+        line-height: 1.4;
+      }
+      .hint { font-size: 12px; }
+    }
+    @media screen and (max-width: 700px) {
+      body { padding: 8px 8px 20px; }
+      .container { padding: 14px 9px 18px; min-height: 0; }
+      .header h1 { font-size: 22px; }
+      .section-title { font-size: 13px; }
+      .btn { font-size: 12px; padding: 7px 10px; }
+      .actions { gap: 5px; }
+      table { font-size: 12px; }
+      th, td { padding: 5px 4px; }
+      th { width: 28%; }
+      td { width: 72%; }
+      .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+      .radio-group { gap: 6px; }
+      .hint { font-size: 11px; }
+      table input[type="text"], table input[type="date"], table input[type="number"],
+      table select, table textarea, .radio-group label { font-size: 12px; }
+    }
+
+    /* A4 세로 210×297mm, 원본의 12mm 인쇄 여백 유지 */
+    @media print {
+      html, body { width: auto; height: auto; overflow: visible; }
+      .container {
+        width: 100%;
+        max-width: none;
+        min-height: 0;
+      }
+      .header { justify-content: center; text-align: center; margin-bottom: 9px; padding-bottom: 6px; }
+      .header h1 { font-size: 22px; }
+      .section-title { font-size: 12px; margin: 9px 0 4px; break-after: avoid; }
+      table { font-size: 11px; table-layout: fixed; margin-bottom: 12px; break-inside: auto; }
+      tr { break-inside: avoid; }
+      th, td { padding: 4px 6px; line-height: 1.35; }
+      .radio-group { gap: 6px 10px; }
+      .radio-group label, .hint { font-size: 11px; }
+      .grid-2 { gap: 5px; }
+      .inline-unit { gap: 4px; }
+      .inline-unit .print-value { flex: 0 1 65px; min-width: 35px; }
+      .print-value {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        min-height: 20px;
+        padding: 3px 5px;
+        border: 1px solid #cbd5e1;
+        border-radius: 3px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: normal;
+        font-size: 11px;
+      }
+      /* 실제 값을 줄바꿈 가능한 인쇄용 문자로 표시하여 내용 잘림 방지 */
+      .print-ready .print-source { display: none !important; }
+      .print-ready .print-value { display: block; }
+      body:not(.print-ready) .print-value { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -387,6 +520,34 @@
     }
 
     window.addEventListener('DOMContentLoaded', loadData);
+  </script>
+
+  <script>
+    // 인쇄용 값은 화면 입력값을 그대로 복사하며 저장 내용이나 입력 기능은 수정하지 않는다.
+    (() => {
+      const pairs = [];
+      function syncPrintValues() {
+        for (const [field, mirror] of pairs) {
+          mirror.textContent = field.value || '';
+        }
+      }
+      function initPrintValues() {
+        document.querySelectorAll('#bizForm input:not([type="radio"]):not([type="checkbox"]), #bizForm textarea, #bizForm select').forEach(field => {
+          const mirror = document.createElement('span');
+          mirror.className = 'print-value';
+          mirror.setAttribute('aria-hidden', 'true');
+          field.classList.add('print-source');
+          field.insertAdjacentElement('afterend', mirror);
+          pairs.push([field, mirror]);
+        });
+        syncPrintValues();
+        document.body.classList.add('print-ready');
+        document.getElementById('bizForm').addEventListener('input', syncPrintValues);
+        document.getElementById('bizForm').addEventListener('change', syncPrintValues);
+        window.addEventListener('beforeprint', syncPrintValues);
+      }
+      window.addEventListener('DOMContentLoaded', initPrintValues);
+    })();
   </script>
 </body>
 </html>
