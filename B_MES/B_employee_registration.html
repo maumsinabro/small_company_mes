@@ -122,6 +122,19 @@ button:disabled{opacity:1;background:#e8eaed;border-style:dashed;border-color:#b
 @media screen and (max-width:700px){
  .resume-page table.personal td.home-phone-cell{grid-column:span 3}
 }
+/* V7: restore the photo-cell top rule and separate résumé sections. */
+.resume-page .personal td.photo-cell{
+ border-top:1px solid #71808a;
+}
+@media screen{
+ .resume-page section + section{margin-top:26px}
+}
+@media screen and (max-width:700px){
+ .resume-page section + section{margin-top:23px}
+}
+@media print{
+ .resume-page section + section{margin-top:7px}
+}
 </style></head><body>
 <section id="gate" class="auth-gate"><p id="authNotice" role="status">로그인 권한을 확인하고 있습니다.</p><a href="../index.html">로그인 화면으로 돌아가기</a></section>
 <main id="panel" hidden><div class="screen-fit" id="fit">
