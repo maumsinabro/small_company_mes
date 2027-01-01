@@ -329,7 +329,8 @@
     .pager button:disabled{opacity:.45;cursor:default}
     @media screen{.screen-fit.page-wrap{width:1200px;max-width:none}.screen-fit .form-grid{grid-template-columns:repeat(4,1fr)}.screen-fit .form-group.span-2{grid-column:span 2}.screen-fit .form-group.span-4{grid-column:span 4}.table-wrap{overflow:visible}}
 
-/* DB-linked organization fields; existing visual language retained. */
+/* DB-linked organization fields v2; existing visual language retained. */
+.account-status{margin:10px 0 0;padding:8px 12px;border:1px solid #dce3ee;border-radius:8px;background:#f4f7fb;display:flex;align-items:center;gap:10px;font-size:12px;color:#243247}.account-status output{font-weight:700;color:#111827}.account-status small{color:#475569}
 input[readonly]{background:#f3f5f8;color:#111827}
 select:disabled,.btn:disabled{opacity:.55;cursor:default}
 .action-slot .form-footer{margin-top:0;justify-content:stretch}
@@ -366,18 +367,18 @@ td,th{overflow-wrap:anywhere}
     </header>
     <section class="card">
       <div class="card-title" id="formTitle">직원 소속정보 수정</div>
-      <form id="userForm">
+      <form id="userForm" novalidate>
         <div class="form-grid">
           <div class="form-group"><label class="field-label" for="empNo">사번</label><input type="text" id="empNo" readonly></div>
           <div class="form-group"><label class="field-label" for="userName">성명</label><input type="text" id="userName" readonly></div>
           <div class="form-group"><label class="field-label" for="role">권한 등급</label><select id="role" disabled><option value="">선택 없음</option><option value="viewer">일반</option><option value="user">관리자</option><option value="admin">대표</option></select></div>
-          <div class="form-group"><label class="field-label" for="status">로그인 계정 상태</label><input type="text" id="status" readonly></div>
           <div class="form-group"><label class="field-label" for="dept">부서 <span class="req">*</span></label><select id="dept" required disabled><option value="">부서 선택</option></select></div>
           <div class="form-group"><label class="field-label" for="position">직위 <span class="req">*</span></label><select id="position" required disabled><option value="">직위 선택</option></select></div>
           <div class="form-group"><label class="field-label" for="duty">직책</label><select id="duty" disabled><option value="">해당 없음</option></select></div>
-          <div class="form-group action-slot"><label class="field-label">소속정보 저장</label><div class="form-footer"><button type="button" class="btn" id="cancelEditBtn">초기화</button><button type="submit" class="btn primary" id="saveBtn" disabled>소속 저장</button><button type="button" class="btn" id="saveRoleBtn" hidden disabled>권한 저장</button></div></div>
+          <div class="form-group action-slot"><label class="field-label">직원정보 저장</label><div class="form-footer"><button type="button" class="btn" id="cancelEditBtn">초기화</button><button type="submit" class="btn primary" id="saveBtn" disabled>저장</button></div></div>
         </div>
       </form>
+      <div class="account-status"><strong>로그인 계정 상태</strong><output id="status" aria-live="polite">직원 선택 전</output><small>조회 전용 · 계정 생성 및 로그인 허용 관리는 별도 진행</small></div>
       <p id="notice" role="status" aria-live="polite">목록에서 수정할 직원을 선택하세요.</p>
     </section>
     <section class="card">
@@ -397,7 +398,7 @@ td,th{overflow-wrap:anywhere}
         <div class="pager"><button class="btn sm" id="prevPage" type="button">이전</button><span id="pageStatus"></span><button class="btn sm" id="nextPage" type="button">다음</button></div>
       </div>
     </section>
-    <p class="scope-note">권한 변경은 대표만 가능합니다. 직위·직책과 시스템 권한은 별도로 관리합니다. 로그인 계정 상태는 조회 전용이며 신규 직원 등록은 이력서 화면에서 진행합니다.</p>
+    <p class="scope-note">권한 변경은 대표만 가능합니다. 관리자는 소속정보만 수정할 수 있습니다. 신규 직원 등록은 이력서 화면에서 진행합니다.</p>
   </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -416,18 +417,17 @@ td,th{overflow-wrap:anywhere}
  function option(value,label){const o=document.createElement('option');o.value=value;o.textContent=label;return o;}
  function fillSelect(id,data,label){const el=$(id);el.replaceChildren(option('',label),...data.map(x=>option(x.code,x.name)));}
  function setBusy(v){busy=v;const ready=active&&!v&&!!selected?.is_active;
-   $('saveBtn').disabled=!ready||!allowed('update')||roleDirty;
-   $('saveRoleBtn').hidden=!allowed('permission');$('saveRoleBtn').disabled=!ready||!allowed('permission')||!roleDirty||orgDirty;
-   $('role').disabled=!ready||!allowed('permission')||orgDirty;
+   $('saveBtn').disabled=!ready||!dirty||(orgDirty&&!allowed('update'))||(roleDirty&&!allowed('permission'));
+   $('role').disabled=!ready||!allowed('permission');
    $('reloadBtn').disabled=v||!allowed('read');$('cancelEditBtn').disabled=v;
-   for(const key of ['dept','position','duty'])$(key).disabled=!ready||!allowed('update')||roleDirty; render();}
- function reset(){selected=null;dirty=false;orgDirty=false;roleDirty=false;$('userForm').reset();for(const k of ['empNo','userName','role','status'])$(k).value='';$('formTitle').textContent='직원 소속정보 수정';setBusy(false);}
- function confirmDiscard(){return !dirty||confirm('저장하지 않은 소속정보를 취소하시겠습니까?');}
+   for(const key of ['dept','position','duty'])$(key).disabled=!ready||!allowed('update'); render();}
+ function reset(){selected=null;dirty=false;orgDirty=false;roleDirty=false;$('userForm').reset();for(const k of ['empNo','userName','role'])$(k).value='';$('status').textContent='직원 선택 전';$('formTitle').textContent='직원 소속정보 수정';setBusy(false);}
+ function confirmDiscard(){return !dirty||confirm('저장하지 않은 직원정보를 취소하시겠습니까?');}
  function showError(s){active=false;rights={};selected=null;rows=[];panel.hidden=true;gate.hidden=false;document.querySelector('[data-auth-notice]').textContent=s;}
  function selectEmployee(r){if(busy||!confirmDiscard())return;selected=r;dirty=false;orgDirty=false;roleDirty=false;
-   $('empNo').value=r.employee_code||'';$('userName').value=r.employee_name||'';$('role').value=r.access_role||'';$('status').value=accountName(r);
+   $('empNo').value=r.employee_code||'';$('userName').value=r.employee_name||'';$('role').value=r.access_role||'';$('status').textContent=accountName(r);
    $('dept').value=r.department_code||'';$('position').value=r.position_code||'';$('duty').value=r.duty_code||'';
-   $('formTitle').textContent='직원 소속정보 수정';setBusy(false);msg(r.is_active?'부서·직위·직책을 선택한 후 저장하세요.':'비활성 직원은 조회만 가능합니다.');
+   $('formTitle').textContent='직원 소속정보 수정';setBusy(false);msg(r.is_active?'변경할 소속정보 또는 권한등급을 선택한 후 저장하세요.':'비활성 직원은 조회만 가능합니다.');
  }
  function makeCell(tr,value){const td=document.createElement('td');td.textContent=value??'';tr.append(td);return td;}
  function render(){const tbody=$('userTableBody'),kw=$('searchInput').value.trim().toLowerCase(),df=$('deptFilter').value,rf=$('roleFilter').value;
@@ -444,19 +444,36 @@ td,th{overflow-wrap:anywhere}
    rows=data.employees;masters=data;const oldFilter=$('deptFilter').value;
    fillSelect('dept',masters.departments,'부서 선택');fillSelect('position',masters.positions,'직위 선택');fillSelect('duty',masters.duties,'해당 없음');fillSelect('deptFilter',masters.departments,'전체 부서');$('deptFilter').value=oldFilter;reset();render();}
  async function refresh(){if(busy||!confirmDiscard())return;setBusy(true);try{await load();msg('목록에서 수정할 직원을 선택하세요.');}catch(e){msg(e.message,true);}finally{setBusy(false);}}
- $('userForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!allowed('update')||!selected?.is_active||roleDirty)return;if(!$('dept').value||!$('position').value){msg('부서와 직위를 선택하세요.',true);return;}
-   const employee=selected;const payload={employee_system_id:employee.employee_system_id,department_code:$('dept').value,position_code:$('position').value,duty_code:$('duty').value||null,expected_updated_at:employee.updated_at};
-   setBusy(true);try{const result=await rpc('save',payload);if(result?.saved!==true)throw Error('저장 확인 실패');dirty=false;try{await load();msg('소속정보 저장 완료');}catch(e){reset();msg('저장 완료. 목록 갱신 실패: 조회 버튼을 눌러 주세요.',true);}}catch(e){msg(e.message,true);}finally{setBusy(false);}
- });
- for(const key of ['dept','position','duty'])$(key).addEventListener('change',()=>{if(!allowed('update')||!selected)return;orgDirty=['dept','position','duty'].some((k,i)=>$(k).value!==(selected[['department_code','position_code','duty_code'][i]]||''));dirty=orgDirty||roleDirty;setBusy(false);});
- $('role').addEventListener('change',()=>{if(!allowed('permission')||!selected)return;roleDirty=$('role').value!==selected.access_role;dirty=orgDirty||roleDirty;setBusy(false);});
- $('saveRoleBtn').addEventListener('click',async()=>{if(!active||busy||!allowed('permission')||!selected?.is_active||!roleDirty||orgDirty||!['viewer','user','admin'].includes($('role').value))return;
-   const target=selected,code=$('role').value;
-   if(!confirm(target.employee_name+' 직원의 권한을 '+roleName(code)+'(으)로 변경하시겠습니까?'))return;
-   setBusy(true);try{if(checkIdle())throw Error('세션이 만료되었습니다.');const {data,error}=await client.rpc('daonhs_access_v1',{p_action:'set_role',p_payload:{employee_system_id:target.employee_system_id,role_code:code,expected_updated_at:target.updated_at}});
-     if(!active||leaving)throw Error('세션이 종료되었습니다.');if(error)throw Error(error.message);if(data?.saved!==true)throw Error('권한 저장 확인 실패');dirty=false;try{await load();msg('권한 등급 저장 완료');}catch(e){reset();msg('저장 완료. 목록 갱신 실패: 조회 버튼을 눌러 주세요.',true);}
+ $('userForm').addEventListener('submit',async e=>{
+   e.preventDefault();
+   if(busy||!active||!selected?.is_active||!dirty)return;
+   if((orgDirty&&!allowed('update'))||(roleDirty&&!allowed('permission')))return;
+   if(orgDirty&&(!$('dept').value||!$('position').value)){msg('부서와 직위를 선택하세요.',true);return;}
+   const employee=selected,code=$('role').value;
+   if(roleDirty&&!['viewer','user','admin'].includes(code)){msg('권한 등급을 선택하세요.',true);return;}
+   if(roleDirty&&!confirm(employee.employee_name+' 직원의 권한을 '+roleName(code)+'(으)로 변경하시겠습니까?'))return;
+   const payload={employee_system_id:employee.employee_system_id,expected_updated_at:employee.updated_at};
+   if(orgDirty)Object.assign(payload,{department_code:$('dept').value,position_code:$('position').value,duty_code:$('duty').value||null});
+   if(roleDirty)payload.role_code=code;
+   const changedOrg=orgDirty,changedRole=roleDirty;
+   setBusy(true);
+   try{
+     let result;
+     if(changedOrg)result=await rpc(changedRole?'save_combined':'save',payload);
+     else {
+       if(checkIdle())throw Error('세션이 만료되었습니다.');
+       const {data,error}=await client.rpc('daonhs_access_v1',{p_action:'set_role',p_payload:payload});
+       if(!active||leaving)throw Error('세션이 종료되었습니다.');
+       if(error)throw Error(error.message);result=data;
+     }
+     if(result?.saved!==true)throw Error('저장 확인 실패');
+     dirty=false;orgDirty=false;roleDirty=false;
+     try{await load();msg(changedOrg&&changedRole?'소속정보 및 권한등급 저장 완료':changedOrg?'소속정보 저장 완료':'권한 등급 저장 완료');}
+     catch(e){reset();msg('저장 완료. 목록 갱신 실패: 조회 버튼을 눌러 주세요.',true);}
    }catch(e){msg(e.message,true);}finally{setBusy(false);}
  });
+ for(const key of ['dept','position','duty'])$(key).addEventListener('change',()=>{if(!allowed('update')||!selected||!selected.is_active||busy)return;orgDirty=['dept','position','duty'].some((k,i)=>$(k).value!==(selected[['department_code','position_code','duty_code'][i]]||''));dirty=orgDirty||roleDirty;setBusy(false);});
+ $('role').addEventListener('change',()=>{if(!allowed('permission')||!selected||!selected.is_active||busy)return;roleDirty=$('role').value!==selected.access_role;dirty=orgDirty||roleDirty;setBusy(false);});
  $('cancelEditBtn').addEventListener('click',()=>{if(confirmDiscard()){reset();msg('목록에서 수정할 직원을 선택하세요.');}});
  $('reloadBtn').addEventListener('click',refresh);
  for(const key of ['deptFilter','roleFilter'])$(key).addEventListener('change',()=>{page=1;render();});
