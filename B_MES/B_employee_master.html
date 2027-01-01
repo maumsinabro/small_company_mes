@@ -10,7 +10,7 @@
 </style></head>
 <body><section id="gate" class="gate"><p id="gateMsg">로그인 권한을 확인하고 있습니다.</p><a class="btn" href="../index.html">로그인 화면</a></section>
 <main id="paper" class="paper" hidden>
-<header class="head"><div><p class="crumb">시스템관리 / 직원등록 / 관리항목관리</p><h1>관리항목관리</h1></div><div><div class="company">금성열처리</div><a class="btn" href="index2.html">이전화면</a></div></header>
+<header class="head"><div><p class="crumb">시스템관리 / 직원등록 / 관리항목관리</p><h1>관리항목관리</h1></div><div><a class="btn" href="index2.html">이전화면</a></div></header>
 <nav class="tabs" aria-label="관리항목">
 <button type="button" data-cat="department" aria-selected="true">부서</button><button type="button" data-cat="position" aria-selected="false">직위</button><button type="button" data-cat="duty" aria-selected="false">직책</button><button type="button" data-cat="role" aria-selected="false">권한</button><button type="button" data-cat="status" aria-selected="false">재직상태</button>
 </nav>
@@ -25,7 +25,7 @@
 <div class="actions"><button class="btn" type="button" id="refresh">조회</button><button class="btn" type="button" id="reset">초기화</button><button class="btn primary" type="submit" id="save">등록</button><button class="btn danger" type="button" id="delete">삭제</button></div></form></section>
 <div id="notice" class="notice" role="status" aria-live="polite">등록할 항목을 입력하거나 목록을 선택하세요.</div>
 <section class="card list"><div class="title"><h2 id="listTitle">부서 목록</h2><span id="count"></span></div><div class="table-wrap"><table aria-label="등록된 기준정보"><thead><tr><th>코드</th><th>항목명</th><th>순서</th><th>구분 / 연결 건수</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table></div><div class="pager"><button class="btn" type="button" id="prev">이전</button><span id="page"></span><button class="btn" type="button" id="next">다음</button></div></section>
-<footer class="footer"><span>금성열처리 · 인사 기준정보</span><span>관리항목관리 V1</span></footer>
+<footer class="footer"><span>금성열처리 · 인사 기준정보</span></footer>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
