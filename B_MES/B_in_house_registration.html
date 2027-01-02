@@ -333,16 +333,105 @@
       .print-ready .print-value { display: block; }
       body:not(.print-ready) .print-value { display: none !important; }
     }
+  
+    /* v2 — 버튼 영역과 A4 문서 본문을 독립된 형제 프레임으로 분리 */
+    @media screen {
+      body { background: #edf0f3; }
+      .document-stack {
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+      }
+      .document-stack > .toolbar {
+        width: 100%;
+        min-width: 0;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: #fff;
+        border: 1px solid #c6cdd5;
+        border-radius: 6px;
+        box-shadow: 0 2px 8px #0001;
+        padding: 10px 14px;
+        margin: 0;
+      }
+      .toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .toolbar .btn {
+        border: 1px solid #9da9b5;
+        border-radius: 4px;
+        color: #20252b;
+        background: #fff;
+        min-height: 36px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.15;
+        padding: 8px 15px;
+      }
+      .toolbar .btn.primary { background: #d9e8f7; border-color: #204968; }
+      .toolbar .btn:hover { background: #e8f0f7; opacity: 1; }
+      .toolbar .btn:focus-visible { outline: 2px solid #4178b1; outline-offset: 2px; }
+      .document-stack > .container {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        margin: 0;
+        border: 0;
+        box-shadow: 0 2px 12px #0002;
+      }
+    }
+    @media screen and (max-width: 700px) {
+      .document-stack > .toolbar { padding: 7px 8px; gap: 4px; }
+      .toolbar-actions { gap: 5px; }
+      .toolbar .btn { font-size: 12px; padding: 7px 10px; min-height: 32px; }
+    }
+    @media print {
+      .toolbar, .no-print { display: none !important; }
+      .document-stack {
+        display: block;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        gap: 0;
+      }
+      .document-stack > .container {
+        width: 100%;
+        max-width: none;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="actions">
-      <button type="button" class="btn" onclick="resetForm()">초기화</button>
-      <button type="button" class="btn" onclick="saveData()">임시저장</button>
-      <button type="button" class="btn primary" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+  <div class="document-stack">
+    <div class="actions toolbar no-print" role="group" aria-label="문서 조작 버튼">
+      <div class="toolbar-actions">
+        <button type="button" class="btn" onclick="resetForm()">초기화</button>
+        <button type="button" class="btn" onclick="saveData()">임시저장</button>
+        <button type="button" class="btn primary" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+      </div>
     </div>
 
+    <div class="container">
     <header class="header">
       <h1>사업자등록신청서 주요 기재 항목</h1>
     </header>
@@ -455,6 +544,7 @@
         </tr>
       </table>
     </form>
+    </div>
   </div>
 
   <script>
