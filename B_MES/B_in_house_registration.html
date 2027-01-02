@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>사업자등록신청서 주요 기재 항목</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>다온HS | 자사정보</title>
   <style>
     @page {
       size: A4 portrait;
@@ -419,17 +420,36 @@
         box-shadow: none;
       }
     }
+
+    [hidden]{display:none!important}
+    .auth-gate{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));height:max-content;padding:24px;text-align:center;background:white;border:1px solid #c6cdd5;border-radius:8px}
+    .auth-gate p{margin-bottom:14px}.auth-gate a{color:#183956}
+    .toolbar-nav{display:flex;align-items:center;flex-shrink:0;padding-left:10px;border-left:1px solid #e2e5e8}
+    .toolbar .back-btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+    .toolbar .btn:disabled{opacity:.48;cursor:default}
+    .toolbar .btn.danger{color:#a32936}
+    #status:not([hidden]){position:fixed;z-index:100;bottom:16px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);width:max-content;padding:10px 14px;background:#fff4f5;color:#a32936;border:1px solid #d3a7ad;border-radius:6px;text-align:center;box-shadow:0 3px 12px #0002}
+    table input::placeholder,table textarea::placeholder{color:#a0a0a0!important;-webkit-text-fill-color:#a0a0a0!important;opacity:1}
+    table input:disabled,table textarea:disabled,table select:disabled{opacity:1;color:#000000!important;-webkit-text-fill-color:#000000!important;cursor:default}
+    table input[readonly]{background:#f7f8fa;cursor:default}
+    @media screen and (max-width:700px){.document-stack>.toolbar{flex-wrap:wrap}.toolbar-nav{padding-left:5px}}
+    @media print{body.print-denied .document-stack{display:none!important}.auth-gate,.no-print{display:none!important}}
   </style>
 </head>
-<body>
-  <div class="document-stack">
+<body class="print-denied">
+  <section id="gate" class="auth-gate"><p id="authNotice" role="status">로그인 권한을 확인하고 있습니다.</p><a href="../index.html">로그인 화면으로 돌아가기</a></section>
+  <div class="document-stack" id="panel" hidden>
     <div class="actions toolbar no-print" role="group" aria-label="문서 조작 버튼">
       <div class="toolbar-actions">
-        <button type="button" class="btn" onclick="resetForm()">초기화</button>
-        <button type="button" class="btn" onclick="saveData()">임시저장</button>
-        <button type="button" class="btn primary" onclick="window.print()">A4 인쇄 / PDF 저장</button>
+        <button type="button" class="btn" id="registerBtn" disabled>등록</button>
+        <button type="button" class="btn" id="editBtn" disabled>수정</button>
+        <button type="button" class="btn primary" id="saveBtn" disabled>저장</button>
+        <button type="button" class="btn danger" id="deleteBtn" disabled>삭제</button>
+        <button type="button" class="btn" id="pdfBtn" disabled>PDF저장</button>
       </div>
+      <div class="toolbar-nav"><a class="btn back-btn" href="index2.html" id="backBtn">이전화면</a></div>
     </div>
+    <div id="status" class="no-print" role="alert" hidden></div>
 
     <div class="container">
     <header class="header">
@@ -442,15 +462,14 @@
         <tr>
           <th>상호 (회사명)</th>
           <td>
-            <input type="text" id="companyName" value="JY AI SOLUTIONS" placeholder="예: JY AI SOLUTIONS 또는 주식회사 ○○○" />
-            <div class="hint">법인의 경우 '주식회사' 표기 위치(앞/뒤) 확정 후 동일하게 기재</div>
+            <input type="text" id="companyName" placeholder="회사 기본정보 연동" readonly />
           </td>
         </tr>
         <tr>
           <th>사업자 유형</th>
           <td>
             <div class="radio-group">
-              <label><input type="radio" name="bizType" value="개인사업자" checked /> 개인사업자</label>
+              <label><input type="radio" name="bizType" value="개인사업자" /> 개인사업자</label>
               <label><input type="radio" name="bizType" value="1인 법인(주식회사)" /> 1인 법인(주식회사)</label>
               <label><input type="radio" name="bizType" value="기타 법인" /> 기타 법인</label>
             </div>
@@ -479,8 +498,8 @@
           <th>주업종 (핵심 사업)</th>
           <td>
             <div class="grid-2">
-              <input type="text" id="mainBizCat" value="정보통신업" placeholder="주업태" />
-              <input type="text" id="mainBizItem" value="응용 소프트웨어 개발 및 공급업" placeholder="주종목" />
+              <input type="text" id="mainBizCat" placeholder="주업태" />
+              <input type="text" id="mainBizItem" placeholder="주종목" />
             </div>
           </td>
         </tr>
@@ -488,8 +507,8 @@
           <th>부업종 (교육서비스)</th>
           <td>
             <div class="grid-2">
-              <input type="text" id="subBizCat" value="교육 서비스업" placeholder="부업태" />
-              <input type="text" id="subBizItem" value="기타 교육지원 서비스업" placeholder="부종목" />
+              <input type="text" id="subBizCat" placeholder="부업태" />
+              <input type="text" id="subBizItem" placeholder="부종목" />
             </div>
           </td>
         </tr>
@@ -503,7 +522,7 @@
           <th>과세 유형</th>
           <td>
             <div class="radio-group">
-              <label><input type="radio" name="taxType" value="일반과세자" checked /> 일반과세자</label>
+              <label><input type="radio" name="taxType" value="일반과세자" /> 일반과세자</label>
               <label><input type="radio" name="taxType" value="간이과세자" /> 간이과세자</label>
               <label><input type="radio" name="taxType" value="과세·면세 겸영사업자" /> 과세·면세 겸영사업자</label>
             </div>
@@ -525,8 +544,8 @@
             <div class="grid-2">
               <div class="inline-unit">
                 <span>종업원 수:</span>
-                <input type="number" id="empCount" value="0" min="0" />
-                <span>명 (대표자 제외)</span>
+                <input type="number" id="empCount" min="0" readonly />
+                <span>명 (등록 활성 직원, 대표 제외)</span>
               </div>
               <div class="inline-unit">
                 <span>사업장 면적:</span>
@@ -547,97 +566,117 @@
     </div>
   </div>
 
-  <script>
-    const STORAGE_KEY = 'biz_registration_form_v1';
-
-    function saveData() {
-      const data = {
-        companyName: document.getElementById('companyName').value,
-        bizType: document.querySelector('input[name="bizType"]:checked')?.value || '',
-        ceoName: document.getElementById('ceoName').value,
-        ceoPhone: document.getElementById('ceoPhone').value,
-        address: document.getElementById('address').value,
-        mainBizCat: document.getElementById('mainBizCat').value,
-        mainBizItem: document.getElementById('mainBizItem').value,
-        subBizCat: document.getElementById('subBizCat').value,
-        subBizItem: document.getElementById('subBizItem').value,
-        extraBiz: document.getElementById('extraBiz').value,
-        taxType: document.querySelector('input[name="taxType"]:checked')?.value || '',
-        openDate: document.getElementById('openDate').value,
-        empCount: document.getElementById('empCount').value,
-        areaSize: document.getElementById('areaSize').value,
-        memo: document.getElementById('memo').value
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      alert('작성 내용이 브라우저에 임시저장되었습니다.');
-    }
-
-    function loadData() {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      try {
-        const data = JSON.parse(raw);
-        if (data.companyName !== undefined) document.getElementById('companyName').value = data.companyName;
-        if (data.bizType) {
-          const r = document.querySelector(`input[name="bizType"][value="${data.bizType}"]`);
-          if (r) r.checked = true;
-        }
-        if (data.ceoName !== undefined) document.getElementById('ceoName').value = data.ceoName;
-        if (data.ceoPhone !== undefined) document.getElementById('ceoPhone').value = data.ceoPhone;
-        if (data.address !== undefined) document.getElementById('address').value = data.address;
-        if (data.mainBizCat !== undefined) document.getElementById('mainBizCat').value = data.mainBizCat;
-        if (data.mainBizItem !== undefined) document.getElementById('mainBizItem').value = data.mainBizItem;
-        if (data.subBizCat !== undefined) document.getElementById('subBizCat').value = data.subBizCat;
-        if (data.subBizItem !== undefined) document.getElementById('subBizItem').value = data.subBizItem;
-        if (data.extraBiz !== undefined) document.getElementById('extraBiz').value = data.extraBiz;
-        if (data.taxType) {
-          const t = document.querySelector(`input[name="taxType"][value="${data.taxType}"]`);
-          if (t) t.checked = true;
-        }
-        if (data.openDate !== undefined) document.getElementById('openDate').value = data.openDate;
-        if (data.empCount !== undefined) document.getElementById('empCount').value = data.empCount;
-        if (data.areaSize !== undefined) document.getElementById('areaSize').value = data.areaSize;
-        if (data.memo !== undefined) document.getElementById('memo').value = data.memo;
-      } catch (e) {
-        console.error('데이터 불러오기 오류:', e);
-      }
-    }
-
-    function resetForm() {
-      if (!confirm('입력한 내용을 모두 초기화하시겠습니까?')) return;
-      localStorage.removeItem(STORAGE_KEY);
-      document.getElementById('bizForm').reset();
-    }
-
-    window.addEventListener('DOMContentLoaded', loadData);
-  </script>
-
-  <script>
-    // 인쇄용 값은 화면 입력값을 그대로 복사하며 저장 내용이나 입력 기능은 수정하지 않는다.
-    (() => {
-      const pairs = [];
-      function syncPrintValues() {
-        for (const [field, mirror] of pairs) {
-          mirror.textContent = field.value || '';
-        }
-      }
-      function initPrintValues() {
-        document.querySelectorAll('#bizForm input:not([type="radio"]):not([type="checkbox"]), #bizForm textarea, #bizForm select').forEach(field => {
-          const mirror = document.createElement('span');
-          mirror.className = 'print-value';
-          mirror.setAttribute('aria-hidden', 'true');
-          field.classList.add('print-source');
-          field.insertAdjacentElement('afterend', mirror);
-          pairs.push([field, mirror]);
-        });
-        syncPrintValues();
-        document.body.classList.add('print-ready');
-        document.getElementById('bizForm').addEventListener('input', syncPrintValues);
-        document.getElementById('bizForm').addEventListener('change', syncPrintValues);
-        window.addEventListener('beforeprint', syncPrintValues);
-      }
-      window.addEventListener('DOMContentLoaded', initPrintValues);
-    })();
-  </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const STORAGE_KEY='sb-enxtgbyslnryxvfpjdkc-auth-token',TIMEOUT=300000;
+ const map={ceoName:'ceo_name',ceoPhone:'ceo_phone',address:'address',mainBizCat:'main_biz_cat',mainBizItem:'main_biz_item',subBizCat:'sub_biz_cat',subBizItem:'sub_biz_item',extraBiz:'extra_biz',openDate:'open_date',areaSize:'area_size',memo:'memo'};
+ const limits={ceoName:100,ceoPhone:60,address:500,mainBizCat:200,mainBizItem:200,subBizCat:200,subBizItem:200,extraBiz:4000,memo:4000};
+ const fields=[...document.querySelectorAll('#bizForm input, #bizForm textarea, #bizForm select')];
+ const radios=[...document.querySelectorAll('#bizForm input[type=radio]')];
+ const pairs=[];
+ let client,active=false,busy=false,leaving=false,rights={},current=null,companyName='',employeeCount=null,mode='loading',dirty=false,lastActivity=0,timer,epoch=0;
+ const allowed=k=>rights[k]===true;
+ const editing=()=>mode==='create'||mode==='edit';
+ const printable=()=>active&&!busy&&mode==='view'&&!!current&&allowed('read')&&allowed('pdf');
+ function notice(msg=''){const e=$('status');e.textContent=msg;e.hidden=!msg;}
+ function syncPrint(){for(const [el,mirror] of pairs)mirror.textContent=el.value||'';}
+ function initPrint(){
+  for(const el of fields.filter(x=>x.type!=='radio'&&x.type!=='checkbox')){
+   const mirror=document.createElement('span');mirror.className='print-value';mirror.setAttribute('aria-hidden','true');
+   el.classList.add('print-source');el.insertAdjacentElement('afterend',mirror);pairs.push([el,mirror]);
+  }
+  document.body.classList.add('print-ready');
+ }
+ function controls(){
+  const ready=active&&!busy&&allowed('read'), writable=ready&&editing()&&allowed(mode==='create'?'create':'update');
+  fields.forEach(el=>{el.disabled=!writable||el.id==='companyName'||el.id==='empCount';});
+  $('registerBtn').disabled=!(ready&&mode==='blank'&&allowed('create'));
+  $('editBtn').disabled=!(ready&&mode==='view'&&current&&allowed('update'));
+  $('saveBtn').disabled=!writable;
+  $('deleteBtn').disabled=!(ready&&mode==='view'&&current&&allowed('delete'));
+  $('pdfBtn').disabled=!printable();
+  document.body.classList.toggle('print-denied',!printable());
+ }
+ function clearFields(){for(const el of fields){if(el.type==='radio')el.checked=false;else el.value='';}syncPrint();}
+ function radioValue(name,v){radios.filter(el=>el.name===name).forEach(el=>el.checked=el.value===v);}
+ function showMasters(){ $('companyName').value=companyName; $('empCount').value=employeeCount??''; }
+ function applyResponse(data){
+  if(!data||typeof data.exists!=='boolean'||typeof data.company_name!=='string'||!Number.isInteger(data.employee_count)||data.employee_count<0||
+     (data.exists&&(!data.record||typeof data.record.revision!=='string')))throw Error('자사정보 DB 응답 형식이 올바르지 않습니다.');
+  companyName=data.company_name;employeeCount=data.employee_count;current=data.exists?data.record:null;
+  clearFields();dirty=false;
+  if(current){showMasters();for(const [id,key] of Object.entries(map))$(id).value=current[key]??'';radioValue('bizType',current.business_type);radioValue('taxType',current.tax_type);mode='view';}
+  else mode='blank';
+  syncPrint();notice();controls();
+ }
+ function assertSession(){if(!active||leaving||checkIdle())throw Error('로그인 세션이 종료되었습니다.');}
+ async function rpc(action,payload={}){
+  assertSession();const need={read:'read',create:'create',update:'update',delete:'delete'}[action];
+  if(!need||!allowed('read')||!allowed(need))throw Error('해당 작업의 권한이 없습니다.');
+  const revision=epoch;const {data,error}=await client.rpc('daonhs_company_registration_v1',{p_action:action,p_payload:payload});
+  if(!active||leaving||epoch!==revision)throw Error('세션이 종료되었습니다.');
+  if(error)throw Error(error.message||'DB 처리에 실패했습니다.');return data;
+ }
+ async function run(task){if(!active||busy)return;busy=true;notice();controls();try{await task();}catch(e){if(active)notice(e.message||'처리하지 못했습니다.');}finally{busy=false;controls();}}
+ const textValue=id=>$(id).value.trim()||null;
+ function selected(name){return radios.find(el=>el.name===name&&el.checked)?.value??null;}
+ function payload(){
+  const data={business_type:selected('bizType'),tax_type:selected('taxType')};
+  for(const [id,key] of Object.entries(map))data[key]=textValue(id);
+  // 숫자 변환은 빈값과 0을 구분한다. 기존 회사명/인원은 서버 조회값만 사용한다.
+  if(data.area_size!==null){
+   const n=Number(data.area_size);
+   if(!Number.isFinite(n)||n<0||n>=100000000000||Math.abs(n*10-Math.round(n*10))>0.00001)throw Error('전용면적은 0 이상의 소수 첫째 자리까지 입력해 주세요.');
+   data.area_size=n;
+  }
+  for(const [id,n] of Object.entries(limits))if($(id).value.length>n)throw Error('입력값이 허용 길이를 초과했습니다.');
+  if(mode==='edit')data.revision=current.revision;
+  return data;
+ }
+ $('registerBtn').addEventListener('click',()=>{if(!active||busy||mode!=='blank'||!allowed('create')||checkIdle())return;clearFields();showMasters();mode='create';dirty=false;controls();syncPrint();});
+ $('editBtn').addEventListener('click',()=>{if(!active||busy||mode!=='view'||!current||!allowed('update')||checkIdle())return;mode='edit';dirty=false;controls();});
+ $('saveBtn').addEventListener('click',()=>{
+  if(!active||busy||!editing()||!allowed(mode==='create'?'create':'update'))return;
+  const action=mode==='create'?'create':'update';
+  run(async()=>applyResponse(await rpc(action,payload())));
+ });
+ $('deleteBtn').addEventListener('click',()=>{
+  if(!active||busy||mode!=='view'||!current||!allowed('delete')||checkIdle())return;
+  if(!confirm('자사정보 문서를 삭제하시겠습니까? 회사 기본정보와 직원 데이터는 삭제되지 않습니다.'))return;
+  run(async()=>applyResponse(await rpc('delete',{revision:current.revision})));
+ });
+ $('pdfBtn').addEventListener('click',()=>{if(printable()&&!checkIdle()){syncPrint();window.print();}});
+ $('bizForm').addEventListener('input',()=>{if(editing())dirty=true;syncPrint();});
+ $('bizForm').addEventListener('change',()=>{if(editing())dirty=true;syncPrint();});
+ $('bizForm').addEventListener('submit',e=>e.preventDefault());
+ window.addEventListener('beforeunload',e=>{if(editing()&&dirty&&active&&!leaving){e.preventDefault();e.returnValue='';}});
+ window.addEventListener('beforeprint',()=>{checkIdle();syncPrint();document.body.classList.toggle('print-denied',!printable());});
+ function hide(msg){active=false;rights={};epoch++;clearInterval(timer);current=null;companyName='';employeeCount=null;dirty=false;mode='loading';clearFields();notice();controls();$('panel').hidden=true;$('gate').hidden=false;$('authNotice').textContent=msg;}
+ async function logout(reason){if(leaving)return;leaving=true;hide('로그아웃합니다.');try{if(client)await Promise.race([client.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,2500))]);}catch(_){}finally{try{localStorage.removeItem(STORAGE_KEY);}catch(_){}location.replace('../index.html?reason='+reason);}}
+ function checkIdle(){if(active&&Date.now()-lastActivity>=TIMEOUT){void logout('idle');return true;}return false;}
+ async function init(){
+  try{
+   if(!window.supabase?.createClient)throw Error('인증 모듈을 불러오지 못했습니다.');
+   client=window.supabase.createClient('https://enxtgbyslnryxvfpjdkc.supabase.co','sb_publishable_9w9ktk0x4D8I6QodkWOthA_4FcxzMwD',{auth:{storageKey:STORAGE_KEY,persistSession:true,autoRefreshToken:true}});
+   const {data,error}=await client.auth.getUser();
+   if(error||!data?.user){hide('로그인이 필요합니다.');location.replace('../index.html?reason=required');return;}
+   const cap=await client.rpc('daonhs_access_v1',{p_action:'capabilities',p_payload:{}});
+   if(cap.error||cap.data?.permissions?.read!==true){hide('자사정보 조회 권한이 없습니다.');return;}
+   rights=cap.data.permissions;lastActivity=Date.now();active=true;
+   client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!leaving){leaving=true;hide('로그아웃되었습니다.');location.replace('../index.html?reason=logout');}});
+   applyResponse(await rpc('read'));
+   $('gate').hidden=true;$('panel').hidden=false;
+   timer=setInterval(checkIdle,1000);
+   for(const event of ['pointerdown','pointermove','keydown','touchstart','wheel','click','scroll'])document.addEventListener(event,e=>{if(e.isTrusted&&active&&!checkIdle())lastActivity=Date.now();},{capture:true,passive:true});
+   for(const event of ['focus','pageshow','visibilitychange'])window.addEventListener(event,checkIdle);
+  }catch(e){hide(e.message||'조회에 실패했습니다.');}
+ }
+ for(const [id,n] of Object.entries(limits))$(id).maxLength=n;
+ initPrint();clearFields();controls();init();
+})();
+</script>
 </body>
 </html>
