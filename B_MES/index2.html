@@ -18,7 +18,7 @@
       --line:#dfe7f2;
       --shadow:0 10px 28px rgba(45,73,120,.09);
       --radius:18px;
-      --sidebar:207px;
+      --sidebar:238px;
     }
 
     *{box-sizing:border-box}
@@ -52,7 +52,6 @@
     .brand{padding:3px 14px 12px;border-bottom:1px solid rgba(255,255,255,.10)}
     .brand .hr{font-size:28px;line-height:1;font-weight:900;letter-spacing:-1px}
     .brand .name{margin-top:5px;font-size:20px;font-weight:900;letter-spacing:-1.1px}
-    .brand .sub{margin-top:5px;color:#b9cae7;font-size:12px;font-weight:650}
 
     .nav{margin-top:10px;display:grid;gap:2px;overflow:hidden;padding-right:2px}
     .nav::-webkit-scrollbar{width:4px}.nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:99px}
@@ -78,14 +77,8 @@
       transition:background .16s ease,transform .16s ease,color .16s ease;
     }
     .nav-item:hover{background:rgba(255,255,255,.08);color:#fff;transform:translateX(2px)}
-    .nav-item.active{
-      color:#fff;
-      background:linear-gradient(135deg,#3778ff,#2462ee);
-      box-shadow:0 8px 18px rgba(34,93,238,.34),inset 0 0 0 1px rgba(255,255,255,.16);
-    }
     .nav-icon{font-size:17px;text-align:center;opacity:.95}
     .arrow{font-size:11px;color:#a9bfdf;text-align:right}
-    .nav-item.active .arrow{color:#fff}
     .nav-group{display:grid;gap:2px}
     .nav-submenu{display:grid;grid-template-rows:0fr;gap:0;margin:0 0 0 34px;padding:0 0 0 10px;border-left:1px solid transparent;opacity:0;overflow:hidden;transition:grid-template-rows .2s ease,opacity .18s ease,padding .2s ease,border-color .2s ease,margin .2s ease}
     .nav-submenu>.submenu-inner{min-height:0;display:grid;gap:2px;overflow:hidden}
@@ -198,7 +191,6 @@
     .mini .card-header{height:50px}.mini .placeholder{height:calc(100% - 50px);padding:10px}.mini .placeholder-icon{font-size:42px}.mini .placeholder-content h3{font-size:14px;margin-top:12px}.mini .placeholder-content p{font-size:10.5px;line-height:1.65}
 
     @media(max-width:1500px){
-      :root{--sidebar:189px}
       .brand .hr{font-size:28px}.brand .name{font-size:20px}
       .topbar{grid-template-columns:minmax(0,calc((100vw - 250px) * 0.4097561)) minmax(0,1fr)}
       .workspace{grid-template-columns:minmax(0,calc((100vw - 250px) * 0.4097561)) minmax(0,1fr)}
@@ -251,6 +243,77 @@
 </style>
 <style>
 .hrcal{height:calc(100% - 48px);padding:8px 10px;display:grid;grid-template-rows:32px 30px 19px minmax(0,1fr) 66px;gap:4px;min-height:0;background:#f8fbff;overflow:hidden}.cal-summary{display:flex;align-items:center;justify-content:space-evenly;white-space:nowrap;border:1px solid #dce5f0;border-radius:8px;background:white;font-size:12px;font-weight:800}.cal-summary span+span{border-left:1px solid #dce5f0;padding-left:12px}.cal-nav{display:flex;align-items:center;justify-content:center;gap:12px;color:#193f69;font-size:14px}.cal-nav button{font:inherit;color:#193f69;background:white;border:1px solid #dce5f0;border-radius:5px;padding:2px 10px;cursor:pointer}.cal-week,.cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cal-week{text-align:center;font-size:11px;font-weight:700}.cal-week span:first-child{color:#c92c40}.cal-week span:last-child{color:#245ec8}.cal-days{min-height:0}.cal-cell{min-width:0;min-height:0;overflow:hidden;text-align:left;display:flex;flex-direction:column;gap:1px;padding:3px 4px;background:white;border:1px solid #dce5f0;border-radius:5px;color:#193f69;font:inherit;font-size:11px;cursor:pointer}.cal-cell[aria-pressed=true]{background:#eaf2ff;border-color:#3779dc}.cal-cell:disabled{background:#f1f4f8;cursor:default}.cal-event{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;font-weight:700}.cal-detail{background:white;border:1px solid #dce5f0;border-radius:7px;padding:5px 8px;overflow:hidden;font-size:11px;color:#193f69}.cal-detail strong{display:block;margin-bottom:3px}.cal-detail a{display:block;font-size:10px;text-decoration:none;line-height:1.5}.cal-detail a:hover{text-decoration:underline}@media(max-height:820px){.hrcal{height:calc(100% - 44px);grid-template-rows:27px 25px 15px minmax(0,1fr) 55px;padding:5px 7px;gap:3px}.cal-cell{padding:1px 3px}.cal-summary{font-size:11px}.cal-event{font-size:8px}}
+
+/* v2: 10개 상위 메뉴의 공통 규격. 메뉴만 필요한 경우 세로 스크롤. */
+.sidebar{
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+  padding:16px 10px 12px;
+}
+.sidebar .brand{flex:0 0 auto;padding:3px 10px 10px}
+.sidebar .brand .hr{font-size:26px}
+.sidebar .brand .name{font-size:18px;line-height:1.25;margin-top:5px}
+.sidebar .nav{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  margin-top:8px;
+  padding:0 2px 4px 0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  scrollbar-gutter:stable;
+}
+.sidebar .nav-group{flex:0 0 auto;min-width:0;gap:0}
+.sidebar .nav-item{
+  width:100%;
+  min-height:35px;
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr) 12px;
+  align-items:center;
+  column-gap:6px;
+  padding:0 8px;
+  border:0;
+  border-radius:8px;
+  font-size:13px;
+  line-height:1.25;
+  letter-spacing:0;
+  box-shadow:none;
+  text-align:left;
+}
+.sidebar .nav-item > span:nth-child(2){white-space:nowrap;min-width:0}
+.sidebar .nav-item .nav-icon{font-size:17px;line-height:1;text-align:center}
+.sidebar .nav-item .arrow{font-size:11px;text-align:right}
+.sidebar .nav-item:hover{transform:none}
+.sidebar .nav-item:focus-visible{outline:2px solid #b9d3ff;outline-offset:-2px}
+.sidebar .nav-submenu{margin-left:30px;padding-left:8px}
+.sidebar .nav-group.open>.nav-submenu{margin-left:30px;padding-left:8px}
+.sidebar .nav-subitem{overflow-wrap:anywhere}
+.sidebar .sidebar-bottom{flex:0 0 auto;margin-top:0;padding:8px 2px 0}
+.sidebar .user-card{padding:9px 10px}
+.sidebar .logout{margin-top:8px;height:34px}
+@media(max-height:820px){
+  .sidebar{padding-top:10px;padding-bottom:9px}
+  .sidebar .brand{padding-bottom:8px}
+  .sidebar .nav-item{min-height:32px}
+  .sidebar .sidebar-bottom{padding-top:6px}
+  .sidebar .user-card{padding:7px 9px}
+  .sidebar .logout{height:32px;margin-top:6px}
+}
+@media(max-height:640px){
+  .sidebar{padding-top:8px;padding-bottom:7px}
+  .sidebar .brand{padding-bottom:6px}
+  .sidebar .brand .hr{font-size:23px}
+  .sidebar .brand .name{font-size:16px}
+  .sidebar .nav{margin-top:5px;gap:1px}
+  .sidebar .nav-item{min-height:29px}
+  .sidebar .avatar{width:32px;height:32px}
+  .sidebar .logout{height:29px}
+}
+.cal-cell[aria-current="date"]{font-weight:800;outline:1px solid #3779dc;outline-offset:-2px}
 </style><style>[hidden]{display:none!important}[data-auth-gate]{position:absolute;inset:0;height:max-content;background:#fff;border:1px solid #dfe7f2;border-radius:12px}</style></head>
 <body>
 <section data-auth-gate style="margin:auto;max-width:640px;padding:24px;text-align:center"><p data-auth-notice role="status">로그인 권한을 확인하고 있습니다.</p><a href="../index.html">로그인 화면으로 돌아가기</a></section>
@@ -259,12 +322,11 @@
       <div class="brand">
         <div class="hr">HR</div>
         <div class="name">B업체 · 인사관리시스템</div>
-        <div class="sub">사람이 만드는 더 큰 가치</div>
       </div>
 
       <nav class="nav" aria-label="주요 메뉴">
         <div class="nav-group">
-          <button class="nav-item nav-toggle active" type="button" aria-expanded="false"><span class="nav-icon">▤</span><span>인사정보</span><span class="arrow">⌄</span></button>
+          <button class="nav-item nav-toggle" type="button" aria-expanded="false"><span class="nav-icon">▤</span><span>인사정보</span><span class="arrow">⌄</span></button>
           <div class="nav-submenu" aria-label="인사정보 하위 메뉴"><div class="submenu-inner">
             <a class="nav-subitem" href="B_employee_resume.html">개인정보(이력)</a>
             <a class="nav-subitem" href="B_employee_info.html">직원정보</a>
@@ -376,7 +438,7 @@
             <div class="avatar">●</div>
             <div class="user-text"><strong>관리자</strong><span>Administrator</span></div>
           </div>
-          <a class="logout" href="../company_select.html" style="text-decoration:none">업체 선택</a><button class="logout" type="button" data-auth-logout style="width:100%;cursor:pointer">↻&nbsp;&nbsp;로그아웃</button>
+          <button class="logout" type="button" data-auth-logout style="width:100%;cursor:pointer">↻&nbsp;&nbsp;로그아웃</button>
         </div>
       </div>
     </aside>
@@ -551,6 +613,9 @@
         dateEl.textContent = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${days[d.getDay()]})`;
       }
       updateDate();
+      window.setInterval(updateDate, 1000);
+      window.addEventListener('focus', updateDate);
+      document.addEventListener('visibilitychange', updateDate);
 
       // Open-Meteo 날씨: 패널 클릭 시 브라우저 위치 권한을 사용해 갱신
       const panel = document.getElementById('weatherPanel');
@@ -623,6 +688,72 @@
   </script>
 
 <script>
-(()=>{const $=id=>document.getElementById(id), today=new Date(), colors={red:'#c92c40',amber:'#a86600',blue:'#245ec8',green:'#16834a'};const events={'2026-12-04':[['급여 마감','blue','급여관리']],'2026-12-09':[['연차 승인','amber','연차·휴가 신청 및 승인']],'2026-12-14':[['안전교육','green','안전교육 및 법정교육 이력 관리']],'2026-12-18':[['자격 갱신','amber','보유 기술 및 자격증 관리']],'2026-12-24':[['계약 만료','red','근로계약 관리']],'2026-12-31':[['근태 마감','blue','근태 마감 관리'],['계약 만료','red','근로계약 관리']]};let y=2026,m=11,d=31;const key=n=>`${y}-${String(m+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;function render(){ $('calMonth').textContent=`${y}년 ${m+1}월`;const start=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),rows=Math.ceil((start+n)/7),box=$('calDays');box.replaceChildren();box.style.gridTemplateRows=`repeat(${rows},minmax(0,1fr))`;for(let i=0;i<rows*7;i++){const k=i-start+1,b=document.createElement('button');b.className='cal-cell';b.type='button';b.disabled=k<1||k>n;if(!b.disabled){b.setAttribute('aria-pressed',String(k===d));b.textContent=k;b.onclick=()=>{d=k;render()};for(const e of events[key(k)]||[]){const t=document.createElement('span');t.className='cal-event';t.style.color=colors[e[1]];t.textContent=e[0];b.append(t)}}box.append(b)}$('calDate').textContent=`${m+1}월 ${d}일 업무 일정`;const detail=$('calEvents');detail.replaceChildren();for(const e of events[key(d)]||[]){const a=document.createElement('a');a.textContent=e[0]+' · '+(e[1]==='red'?'긴급 확인':'처리 예정');a.style.color=colors[e[1]];const link=[...document.querySelectorAll('.nav a')].find(x=>x.textContent.trim()===e[2]);if(link)a.href=link.getAttribute('href');detail.append(a)}if(!detail.children.length)detail.textContent='등록된 업무 일정이 없습니다.'}function move(n){const t=new Date(y,m+n,1);y=t.getFullYear();m=t.getMonth();d=1;render()}$('calPrev').onclick=()=>move(-1);$('calNext').onclick=()=>move(1);$('calToday').onclick=()=>{y=today.getFullYear();m=today.getMonth();d=today.getDate();render()};render()})();
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const colors = {red:'#c92c40',amber:'#a86600',blue:'#245ec8',green:'#16834a'};
+  // 기존 가상 업무 데이터는 원본 날짜 그대로 유지한다.
+  const events = {'2026-12-04':[['급여 마감','blue','급여관리']],'2026-12-09':[['연차 승인','amber','연차·휴가 신청 및 승인']],'2026-12-14':[['안전교육','green','안전교육 및 법정교육 이력 관리']],'2026-12-18':[['자격 갱신','amber','보유 기술 및 자격증 관리']],'2026-12-24':[['계약 만료','red','근로계약 관리']],'2026-12-31':[['근태 마감','blue','근태 마감 관리'],['계약 만료','red','근로계약 관리']]};
+  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  let today = new Date();
+  let y = today.getFullYear(), m = today.getMonth(), d = today.getDate();
+  let followToday = true;
+  const key = n => `${y}-${String(m+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`;
+  function render() {
+    $('calMonth').textContent = `${y}년 ${m+1}월`;
+    const start = new Date(y,m,1).getDay(), n = new Date(y,m+1,0).getDate();
+    const rows = Math.ceil((start+n)/7), box = $('calDays');
+    box.replaceChildren();
+    box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+    for (let i=0;i<rows*7;i++) {
+      const k=i-start+1, b=document.createElement('button');
+      b.className='cal-cell'; b.type='button'; b.disabled=k<1||k>n;
+      if (!b.disabled) {
+        b.setAttribute('aria-pressed',String(k===d));
+        if(key(k)===dateKey(today)) b.setAttribute('aria-current','date');
+        b.textContent=k;
+        b.onclick=()=>{d=k;followToday=key(k)===dateKey(today);render();};
+        for(const e of events[key(k)]||[]){
+          const t=document.createElement('span');t.className='cal-event';
+          t.style.color=colors[e[1]];t.textContent=e[0];b.append(t);
+        }
+      }
+      box.append(b);
+    }
+    $('calDate').textContent=`${m+1}월 ${d}일 업무 일정`;
+    const detail=$('calEvents');detail.replaceChildren();
+    for(const e of events[key(d)]||[]){
+      const a=document.createElement('a');a.textContent=e[0]+' · '+(e[1]==='red'?'긴급 확인':'처리 예정');a.style.color=colors[e[1]];
+      const link=[...document.querySelectorAll('.nav a')].find(x=>x.textContent.trim()===e[2]);
+      if(link)a.href=link.getAttribute('href');
+      detail.append(a);
+    }
+    if(!detail.children.length)detail.textContent='등록된 업무 일정이 없습니다.';
+  }
+  function move(n) {
+    const t=new Date(y,m+n,1);
+    y=t.getFullYear();m=t.getMonth();d=1;followToday=false;render();
+  }
+  function goToday() {
+    today=new Date();
+    y=today.getFullYear();m=today.getMonth();d=today.getDate();followToday=true;render();
+  }
+  function checkClock() {
+    const now=new Date();
+    if(dateKey(now)===dateKey(today))return;
+    today=now;
+    // 오늘을 보고 있을 때는 자정에 자동 이동. 다른 달/날짜 조회 중이면 선택 상태를 보존한다.
+    if(followToday){y=today.getFullYear();m=today.getMonth();d=today.getDate();}
+    render();
+  }
+  $('calPrev').onclick=()=>move(-1);
+  $('calNext').onclick=()=>move(1);
+  $('calToday').onclick=goToday;
+  render();
+  window.setInterval(checkClock, 1000);
+  window.addEventListener('focus',checkClock);
+  window.addEventListener('pageshow',checkClock);
+  document.addEventListener('visibilitychange',checkClock);
+})();
 </script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="../company_idle_v1.js"></script></body>
 </html>
